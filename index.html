@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>フィッシュボーン</title>
+<style>
+:root{color-scheme:only light}
+html,body{margin:0;height:100%;overflow:hidden;background:#3b2a1a;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{z-index:5;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));text-align:right;pointer-events:none;filter:drop-shadow(0 3px 6px #000)}
+#tm{position:relative;padding:10px 12px;border-radius:9px;border:3px solid #4a4538;background:radial-gradient(circle at 7px 7px,#f6f3e8 0 1.5px,#7a735f 3px,transparent 3.6px),radial-gradient(circle at calc(100% - 7px) 7px,#f6f3e8 0 1.5px,#7a735f 3px,transparent 3.6px),radial-gradient(circle at 7px calc(100% - 7px),#f6f3e8 0 1.5px,#7a735f 3px,transparent 3.6px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#f6f3e8 0 1.5px,#7a735f 3px,transparent 3.6px),linear-gradient(145deg,#d9d3c3 0%,#a29b86 38%,#cfc8b3 52%,#7f7863 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.65),inset 0 -3px 4px rgba(0,0,0,.4),0 3px 6px rgba(0,0,0,.55)}
+#tmi{background:#000;border:4px solid #3a362b;border-radius:5px;padding:6px 10px;box-shadow:inset 0 0 8px #000,0 1px 0 rgba(255,255,255,.45);line-height:0}
+#tmsvg{display:block;width:128px;height:auto}
+@media (max-width:600px),(pointer:coarse){#tmsvg{width:64px}#tm{padding:5px 6px;border-width:2px;border-radius:5px}#tmi{padding:3px 5px;border-width:2px}}
+#gas{position:fixed;left:0;top:0;pointer-events:none;z-index:4}
+#sb{position:fixed;right:calc(6px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+#sbt{position:relative;width:44px;height:150px;margin:16px 0;touch-action:none;pointer-events:auto}
+#sbt::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:rgba(255,255,255,.4);border-radius:3px}
+#sbk{position:absolute;left:50%;top:0%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#fff;border:3px solid #c4161c;box-sizing:border-box}
+#bk{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-shadow:0 1px 3px #000}
+#bkr{display:flex;gap:6px}
+#pause,#pvPause{text-align:center}
+#pause::after,#pvPause::after{content:"一時停止";display:block;height:0;overflow:hidden;visibility:hidden}   /* 「再開」のときも、一番長い「一時停止」と同じ幅にする */
+#back,#pause,#pvBack,#pvPause{font-size:14px;padding:6px 12px;border-width:2px;border-radius:10px;opacity:.92}
+#pvBar{position:fixed;left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:9;display:none;gap:6px;text-shadow:0 1px 3px #000}
+body.preview #pvBar{display:flex}
+body.preview #tt{display:none!important}
+#tbr{display:flex;justify-content:center;gap:10px;margin-top:12px}
+#pv,#cr{padding:8px 24px;font-size:16px;letter-spacing:.15em;background:rgba(0,0,0,.35)}
+#cn{font-size:12px;font-weight:700;letter-spacing:.05em;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:6px}
+body.title #btns,body.title #hud,body.title #bk,body.title:not(.preview) #sb{display:none}
+#tt{position:fixed;inset:0;z-index:8;overflow:auto;display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 25%,rgba(150,12,20,.5),rgba(30,0,4,.72) 75%);padding:16px;box-sizing:border-box}
+#ttw{width:min(560px,100%);text-align:center;margin:auto}
+#tth{margin:0 0 4px;font-size:clamp(40px,11vw,72px);font-weight:900;font-style:italic;letter-spacing:.04em;line-height:1;text-shadow:0 4px 0 #6d0a10,0 8px 18px rgba(0,0,0,.6)}
+#tth small{display:block;font-size:clamp(13px,3.6vw,20px);font-style:normal;letter-spacing:.5em;margin-top:8px;color:#ffd6d6}
+.sec{margin:18px 0 8px;font-size:13px;font-weight:800;letter-spacing:.3em;color:#ff8a8f}
+#cg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:min(36vh,230px);overflow-y:auto;padding:2px}
+.cc{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;padding:4px 2px;border:2px solid #7d2a2f;border-radius:8px;background:linear-gradient(#3a0a0e,#1c0306);color:#fff}
+.cc i{font-style:normal;font-size:11px;color:#ff9a9e;letter-spacing:.1em}
+.cc b{font-size:12px;line-height:1.15;overflow-wrap:anywhere}
+.cc.on{border-color:#ffe14d;box-shadow:0 0 14px rgba(255,225,77,.6);background:linear-gradient(#c4161c,#6d0a10)}
+.cc.lk{opacity:.45;border-style:dashed;cursor:default}
+.cc.lk b{font-size:10px;letter-spacing:.1em}
+#md{position:relative;display:flex;width:min(480px,100%);height:50px;margin:0 auto;border-radius:25px;border:3px solid #fff;background:#1a0204;overflow:hidden}
+#md::before{content:"";position:absolute;top:0;bottom:0;left:0;width:33.333%;background:#c4161c;border-radius:22px;transition:transform .2s}
+#md.p1::before{transform:translateX(100%)}
+#md.p2::before{transform:translateX(200%)}
+#md button{position:relative;flex:1;background:none;border:0;font-size:13px;line-height:1.15;padding:0 4px;border-radius:0}
+#go{margin-top:22px;padding:14px 64px;font-size:28px;letter-spacing:.15em}
+#hint{margin:10px 0 0;font-size:15px;line-height:1.6;color:#ffd6d6;min-height:1.6em}
+#mesh{position:fixed;inset:0;z-index:2;pointer-events:none;display:none}
+#vwL{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:#ffd6d6;cursor:pointer;padding:2px 8px}
+#vwC{width:22px;height:22px;accent-color:#e0b800;flex:none;margin:0}
+#edView button[data-v="4"]{grid-column:1/-1}
+#mdd{white-space:pre-line;margin-top:8px;font-size:14px;line-height:1.5;color:#ffd6d6;min-height:1.5em}
+#btns{z-index:5;position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px}
+button{font-family:inherit;font-size:26px;font-weight:700;color:#fff;background:#c4161c;border:3px solid #fff;border-radius:14px;cursor:pointer;touch-action:manipulation}
+button:active{background:#8e0f14}
+#btns button{flex:1;height:84px;opacity:.92}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(70,0,0,.65);text-align:center;padding:20px}
+#ov h1{font-size:44px;margin:0 0 12px;text-shadow:0 3px 6px #000}
+#ov p{font-size:18px;line-height:1.6;margin:0 0 22px;white-space:pre-line}
+.hide{display:none!important}
+#ov.ghost{background:transparent;align-items:flex-start;pointer-events:none}
+#ov.ghost>div{pointer-events:auto;background:rgba(70,0,0,.85);border-radius:14px;padding:10px 24px;margin-top:80px}
+#ov.ghost h1{font-size:30px;margin:0 0 4px}
+#ov.ghost p{font-size:15px;margin:0 0 10px}
+#b1{background:#1f9d46}#b1:active{background:#157a34}
+#b2{background:#e0b800;color:#3b2a00}#b2:active{background:#b89400}
+#ov.end{pointer-events:none}
+#ov.end>div{pointer-events:auto}
+#xn{display:block;margin-top:8px;font-size:12px;color:#ffd6d6}
+#xt{display:block;box-sizing:border-box;width:min(340px,80vw);margin:6px auto 0;padding:6px;font-size:13px;color:#fff;background:#222;border:1px solid #888;border-radius:6px;resize:none}
+#xp{display:inline-block;margin-top:12px;padding:10px 24px;font-size:18px;font-weight:700;color:#fff;background:#000;border:2px solid #fff;border-radius:10px;text-decoration:none}
+#b1.retry{background:#c4161c}#b1.retry:active{background:#8e0f14}
+@media (orientation:landscape) and (max-height:520px){
+ #btns{padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));gap:8px}
+ #btns button{height:46px;font-size:18px;border-width:2px;border-radius:10px}
+ #sb{font-size:10px;gap:2px}#sbt{height:84px;margin:12px 0}
+ #ov h1{font-size:30px;margin:0 0 6px}#ov p{font-size:14px;margin:0 0 10px}
+ #ov.ghost>div{padding:6px 16px;margin-top:46px}#ov.ghost h1{font-size:22px;margin:0 0 2px}#ov.ghost p{font-size:12px;margin:0 0 4px}
+ #bk{gap:2px}#back,#pause,#pvBack,#pvPause{font-size:12px;padding:4px 8px}#tbr{margin-top:6px}#pv,#cr{padding:5px 18px;font-size:13px}#cn{font-size:10px}
+ #tth{font-size:34px}#tth small{font-size:11px;margin-top:2px}.sec{margin:5px 0 3px}#cg{gap:5px;max-height:38vh;grid-template-columns:repeat(6,1fr)}.cc{padding:6px 2px}
+ #vwL{font-size:12px;padding:0 6px}#vwC{width:18px;height:18px}
+ #md{height:38px}#go{margin-top:6px;padding:8px 40px;font-size:20px}#mdd{font-size:12px;margin-top:4px}#hint{margin-top:6px;font-size:12px}
+}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){
+ #ov.ghost{justify-content:flex-end;align-items:flex-start;padding:0}
+ #ov.ghost>div{margin:calc(10px + env(safe-area-inset-top,0px)) calc(112px + env(safe-area-inset-right,0px)) 0 0;padding:0 12px;height:54px;box-sizing:border-box;display:flex;align-items:center;gap:10px;border-radius:8px}
+ #ov.ghost h1{font-size:20px;margin:0;white-space:nowrap}
+ #ov.ghost p{font-size:12px;margin:0;white-space:nowrap;line-height:1.2}
+}
+body.edit #btns,body.edit #hud,body.edit #bk,body.edit #tt{display:none!important}
+#ed{position:fixed;inset:0;z-index:7;pointer-events:none;font-size:14px;--edh:150px}
+#ed button{font-size:13px;padding:5px 8px;border-width:2px;border-radius:9px;opacity:.95;line-height:1.2;white-space:nowrap;min-height:34px;box-sizing:border-box}
+#ed button:disabled{opacity:.35}
+#ed button.on{background:#e0b800;color:#3b2a00;border-color:#ffe14d}
+#edTop{position:absolute;left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:auto;text-shadow:0 1px 3px #000}
+#edLen{font-weight:700;background:rgba(0,0,0,.6);padding:5px 9px;border-radius:8px}
+#edLen.warn{background:#c4161c}
+#edCk{background:#e0b800;color:#3b2a00;font-weight:700;padding:5px 9px;border-radius:8px;text-shadow:none}
+#edBot{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:4px 8px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(25,4,8,.9);pointer-events:auto;max-height:54vh;overflow:auto;border-top:2px solid #6d0a10}
+#edMsg{position:absolute;left:0;right:0;bottom:calc(var(--edh) + 8px);margin:0 auto;width:fit-content;max-width:calc(100% - 16px);box-sizing:border-box;pointer-events:none;background:rgba(0,0,0,.78);color:#ffe14d;font-weight:700;font-size:13px;line-height:1.4;padding:5px 10px;border-radius:8px;text-align:center}
+#edMsg:empty{display:none}
+.edRow{display:flex;gap:6px;align-items:center;margin:3px 0;flex-wrap:wrap}
+.edRow>span{color:#ffd6d6;white-space:nowrap}
+#edPos{flex:1 1 60px;min-width:40px;height:28px;touch-action:pan-x}
+#edPosL{min-width:84px;text-align:right;font-size:12px}
+#edTabs button{flex:1 1 0;min-width:0}
+#edPanes{position:relative}
+.edPane{display:flow-root}
+#edPad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,34px);gap:4px}
+#edPad button{padding:0;font-size:17px;min-height:0}
+#edPadC{display:flex;align-items:center;justify-content:center;font-size:12px;color:#ffd6d6}
+#edSide{display:flex;flex-direction:column;gap:6px;flex:1;min-width:130px}
+#edView{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#edNv,#edAv,#edPv{min-width:46px;text-align:center;font-weight:700;color:#fff!important}
+#edName{flex:1;min-width:110px;font-size:16px;padding:5px 8px;border-radius:8px;border:2px solid #fff;background:#222;color:#fff;user-select:text;-webkit-user-select:text;touch-action:manipulation;min-height:34px;box-sizing:border-box}
+@media (orientation:landscape) and (max-height:520px){
+ #edBot{top:calc(46px + env(safe-area-inset-top,0px));right:auto;width:min(340px,48vw);max-height:none;border-top:0;border-right:2px solid #6d0a10}
+ #edMsg{left:calc(min(340px,48vw) + 8px);right:auto;bottom:8px;margin:0}
+}
+#tth.mk{font-size:clamp(26px,7.4vw,54px);white-space:nowrap}
+@media (orientation:landscape) and (max-height:520px){#tth.mk{font-size:26px}#mkEdit{height:38px;font-size:12px}}
+body.maker #mdd{display:none}
+body.maker #hint{min-height:2.8em;font-size:12px;line-height:1.4;color:#ffe14d}
+body.import #mk,body.import #secW,body.import #mdw,body.import #mdd,body.import #go,body.import #tbr,body.import #viewW{display:none!important}
+#impTop,#impBot{width:min(480px,100%);margin-left:auto;margin-right:auto}
+#impLab{font-size:12px;color:#ff8a8f;letter-spacing:.1em}
+#impName{font-size:28px;font-weight:900;font-style:italic;line-height:1.2;word-break:break-all}
+#impCv{display:block;width:100%;height:auto;margin-top:6px;border-radius:12px}
+#impBot{margin-top:4px;display:flex;flex-direction:column;gap:6px;align-items:center}
+#impWarn{margin:0;font-size:12px;line-height:1.5;color:#ffe14d}
+#secW{display:flex;gap:8px;width:min(480px,100%);margin:0 auto}
+#secW .sec{flex:1 1 0;min-width:0}
+#secS{display:none}
+#secW.mk #secP{flex:2 1 0}
+#secW.mk #secS{display:block;flex:1 1 0}
+#mdw{display:flex;gap:8px;width:min(480px,100%);margin:0 auto}
+#mdw #md{width:auto;flex:1 1 0;min-width:0;margin:0}
+#mdw #md.mk{flex:2 1 0}
+#md.mk::before{width:50%}
+#mkEdit{flex:1 1 0;min-width:0;height:50px;border-radius:25px;border:3px solid #fff;background:#e0b800;color:#3b2a00;font-size:14px;font-weight:900;line-height:1.15;padding:0 6px}
+#mkEdit:active{background:#b89400}
+.cc.em b{color:#ffb3b7;opacity:.75;font-size:10px;letter-spacing:.1em}
+.cc.ck i{color:#9cff9c}
+#mk{margin-top:4px;display:flex;flex-direction:column;gap:4px;align-items:center}
+#mkOw,#impOw{display:flex;align-items:center;gap:4px;font-size:13px;color:#ffd6d6;white-space:nowrap;cursor:pointer}
+#mkOw.warn,#impOw.warn{color:#ffe14d}
+#mkOwC,#impOwC{width:20px;height:20px;accent-color:#e0b800;flex:none}
+#mkAct{flex:none;min-width:6.2em}
+.mkRow{display:flex;gap:6px;justify-content:center;align-items:center;width:min(480px,100%);flex-wrap:wrap}
+#mkIn{flex:none;width:min(240px,56vw);text-overflow:ellipsis;font-size:14px;padding:6px 8px;border-radius:8px;border:2px solid #fff;background:#222;color:#fff;user-select:text;-webkit-user-select:text;touch-action:manipulation;box-sizing:border-box}
+#mk button,#impBot button,#ovcopy{font-size:13px;padding:6px 12px;border-width:2px;border-radius:10px;white-space:nowrap}
+#ovcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.4;word-break:break-all;user-select:text;-webkit-user-select:text;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px}
+#ovc{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+#ovc{margin:0 0 14px;max-width:min(520px,92vw)}
+#ovc>span{color:#ffd6d6;font-size:13px}
+</style>
+</head>
+<body class="title">
+<div id="hud"><div id="tm"><div id="tmi"><svg id="tmsvg" viewBox="0 0 146 68"></svg></div></div></div>
+<div id="mesh"><canvas id="mcv"></canvas></div><div id="bk"><div id="bkr"><button id="back">◀ タイトル</button><button id="pause" type="button">一時停止</button></div><div id="cn">Season33</div></div><canvas id="gas"></canvas><div id="sb"><div>カメラ</div><div id="sbv">0.00m</div><div id="sbt"><div id="sbk"></div></div></div><div id="btns"><button id="b1">1歩 ←</button><button id="b2">2歩 →</button></div>
+<div id="tt"><div id="ttw">
+  <h1 id="tth">FISHBONE</h1>
+  <div id="impTop" class="hide"><div id="impLab">共有されたコース</div><div id="impName"></div><canvas id="impCv" width="1136" height="292"></canvas></div>
+  <div class="sec" id="secC">COURSE SELECT</div><div id="cg"></div><p id="hint"></p>
+  <div id="impBot" class="hide">
+    <label id="impOw"><input id="impOwC" type="checkbox"><span>上書きする</span></label>
+    <p id="impWarn">いま開いているブラウザの保存データに保存します。アプリ内ブラウザと普段使うブラウザは、保存データが別になる場合があります。普段のブラウザに入れたいときは、このURLをそちらで開き直してください。</p>
+    <div class="mkRow"><button id="impSave" type="button">保存する</button><button id="impNo" type="button">保存しない</button></div>
+  </div>
+  <div id="mk" class="hide">
+    <div class="mkRow"><input id="mkIn" type="text" placeholder="合言葉を貼り付け" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="mkAct" type="button">コピー</button></div>
+    <div class="mkRow"><label id="mkOw"><input id="mkOwC" type="checkbox"><span>上書き・削除</span></label><button id="mkPost" type="button">Xに投稿</button><button id="mkDel" type="button">スロットを空に</button></div>
+  </div>
+  <div id="secW"><div class="sec" id="secP">PLAYER SELECT</div><div id="secS"></div></div><div id="mdw"><div id="md"><button data-m="normal">山田さん</button><button data-m="bolt">ヴォルトマン</button><button data-m="vol">シスター・ボルダラー</button></div><button id="mkEdit" type="button" class="hide">コース作成</button></div><div id="mdd"></div>
+  <div id="viewW"><div class="sec" id="secV">VIEW</div><label id="vwL"><input id="vwC" type="checkbox" autocomplete="off"><span>横視点でプレイ(ベータ)</span></label></div>
+  <button id="go">START</button>
+  <div id="tbr"><button id="cr" type="button">CREATE</button><button id="pv" type="button">PREVIEW</button></div>
+</div></div>
+<div id="pvBar"><button id="pvBack" type="button">← 戻る</button><button id="pvPause" type="button">一時停止</button></div>
+<div id="ed" class="hide">
+  <div id="edTop"><button id="edBack" type="button">◀ 戻る</button><button id="edUndo" type="button">↶</button><button id="edRedo" type="button">↷</button><button id="edSpin" type="button">回転を見る</button><button id="edCheck" type="button">コースチェック</button><span id="edLen"></span><span id="edCk" class="hide">✓クリア済み</span></div>
+  <div id="edMsg"></div>
+  <div id="edBot">
+    <div class="edRow"><button id="edPrev" type="button">◀</button><input id="edPos" type="range" min="4" max="26" step="1" value="8"><button id="edNext" type="button">▶</button><span id="edPosL"></span></div>
+    <div class="edRow" id="edTabs"><button data-t="bone" type="button">ボーン</button><button id="edTabSeg" data-t="seg" type="button">区間</button><button data-t="course" type="button">コース</button></div>
+    <div id="edPanes">
+      <div class="edPane" data-p="bone"><div class="edRow">
+        <div id="edPad"><button data-f="8" type="button">8</button><button data-f="1" type="button">1</button><button data-f="2" type="button">2</button><button data-f="7" type="button">7</button><span id="edPadC"></span><button data-f="3" type="button">3</button><button data-f="6" type="button">6</button><button data-f="5" type="button">5</button><button data-f="4" type="button">4</button></div>
+        <div id="edSide"><button id="edClear" type="button">この列を消す</button><div id="edView"><button data-v="0" type="button">斜め</button><button data-v="1" type="button">正面</button><button data-v="2" type="button">真横</button><button data-v="3" type="button">上から</button><button data-v="4" type="button" id="edViewSide" class="hide">横視点</button></div></div>
+      </div></div>
+      <div class="edPane hide" data-p="seg">
+        <div class="edRow"><button id="edDir" type="button"></button><button id="edCol" type="button"></button></div>
+        <div class="edRow"><span>周期</span><button id="edPm" type="button">−</button><span id="edPv"></span><button id="edPp" type="button">＋</button><button id="edSplit" type="button">ここで区間を分ける</button></div>
+        <div class="edRow"><button id="edMgPrev" type="button">前の区間と結合</button><button id="edMgNext" type="button">次の区間と結合</button></div>
+      </div>
+      <div class="edPane hide" data-p="course">
+        <div class="edRow"><span>足場数</span><button id="edNm" type="button">−</button><span id="edNv"></span><button id="edNp" type="button">＋</button><span>軸位置</span><button id="edAm" type="button">◀</button><span id="edAv"></span><button id="edAp" type="button">▶</button></div>
+        <div class="edRow"><span>コース名</span><input id="edName" type="text" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英数字8字まで"><button id="edNew" type="button">やり直す</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="ov" class="hide"><div><h1 id="ot"></h1><p id="om"></p><div id="ovc" class="hide"><span>合言葉</span><code id="ovcode"></code><button id="ovcopy" type="button">コピー</button></div><button id="xp" class="hide" type="button">Xにポストする</button><small id="xn" class="hide">投稿画面を開けませんでした。下の文をコピーして、Xに貼り付けてください。</small><textarea id="xt" class="hide" readonly rows="3"></textarea></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---- QRコード作成: qrcode-generator 2.0.4 (最小化) / Copyright (c) 2009 Kazuhiko Arase / MIT License (http://www.opensource.org/licenses/mit-license.php)。「QR Code」は株式会社デンソーウェーブの登録商標 ----
+const QR=(()=>{var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(o*r,n*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)};;return qrcode;})();
+// ================= パラメータ(ここを書き換えて調整) =================
+
+// --- テキスト ---
+const PLAYERS={                                                  // プレイヤー(name=名前 / desc=説明、\nで改行)
+  normal:{name:'山田さん',desc:'通常モード\n史上最強のバランス系エリアを攻略セヨ！'},
+  bolt:{name:'ヴォルトマン',desc:'アルティメットモード\n見えにくい視界で緑山を救え！'},
+  vol:{name:'シスター・ボルダラー',desc:'クレイジーモード\n見えにくい視界と大きな体を持つ壁の妖精となれ！'}
+};
+
+// --- コース定義(最大8コース。nullはロック表示) ---
+const COURSE_SLOTS_MIN=8;   // コース選択に最低限並べる枠の数(足りない分はLOCKED表示)。コースが増えれば自動で増え、スクロールで選ぶ
+const COURSE_DEFAULTS={      // 各コースで省略した項目はここの値になる
+  platforms:4,               // 足場の数
+  spacing:1.2,               // 足場の中心間隔(m)
+  axisX:-.3,                 // 回転軸のx位置(プレイヤーから見て左がマイナス)
+  axisStyle:'solid',         // 回転軸の見た目 'solid'=8角柱 / 'wire'=パイプの8角柱ワイヤーフレーム
+  axisSpiral:false,          // 8角柱の黒い二重線のらせん模様(Season33限定デザイン)
+  platformColors:['redGrey','redGrey','redGrey','redGrey','yellowRed','yellowRed'],   // 足場の色。足場番号1から順にプリセット名を指定(番号がこの配列より多い足場は最後の指定を使う)
+  period:5                   // 軸が1周する秒数(区間ごとに上書き可)
+};
+// segments=回転軸を区間に分けたもの(スタート側から順に。数=couplingsの数+1)
+//   dir=+1 正回転(反時計・赤) / -1 逆回転(黄)   period=この区間の周期(秒)   phase=この区間だけ回転角をずらす(度。正の値=プレイヤー目線で反時計回り。回転方向dirに関わらず同じ向き。例: 22.5)   boneColors=この区間のボーンの配色('redGrey'/'yellowRed'。省略時は正回転=redGrey・逆回転=yellowRed)
+//   rows: [足場番号,[面…]] または [足場番号,[面…],'配色'](その行だけ配色を指定)
+//   rows=[[足場番号(.5は足場の間), [8角柱の辺番号(辺1=真上(12時)、進行方向から見て時計回りに増える)]], ...]
+// couplings=区間と区間の間に置くカップリング/カバーボックス。at=足場番号(.5刻み)  cover=カバーボックスを置く(省略時true) coupling=カップリングを置く(省略時true)
+//   どちらか片方だけも選べる。軸の区間の隙間は、カバーボックスがあればその長さ、なければカップリングの長さ
+const COURSE_DEFS=[
+// 01 
+  {name:'Season33',info:'記念すべき初登場。ポールの数は18本。',axisSpiral:true,
+    segments:[{dir:1,rows:[[1,[1,4]],[1.5,[7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[3,7]],[4,[2,4,6,8]]]}]},
+// 02
+  {name:'Season34',info:'ポールが2本追加され20本に増量。',
+    axisStyle:'wire',period:6,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[3,7]],[4,[2,4,6,8]]]}]},
+// 03
+  {name:'Season35',info:'ポールがさらに2本追加され22本に増量。',
+    axisX:-.30, axisStyle:'wire',period:6,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,7]],[4,[2,4,6,8]]]}]},
+// 04
+  {name:'Season36',info:'ポールの数は22本。回転軸が左に移動。',
+    axisX:-.45, axisStyle:'wire',period:6,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,7]],[4,[2,4,6,8]]]}]},
+// 05
+  {name:'Season37',info:'逆回転が登場。ポールの数は31本。',
+    platforms:6,axisX:-.45, axisStyle:'wire',period:6,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,7]],[4,[2,4,6,8]]]},
+      {dir:-1,rows:[[5,[2,6,8]],[5.5,[1,3,7]],[6,[2,6,8]]]}],
+    couplings:[{at:4.5}]},
+// 06
+  {name:'Season38',info:'ポールの数は31本。回転軸が足場の真上にあるぞ。',
+    platforms:6,axisX:0, axisStyle:'wire',period:6,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,7]],[4,[2,4,6,8]]]},
+      {dir:-1,rows:[[5,[2,6,8]],[5.5,[1,3,7]],[6,[2,6,8]]]}],
+    couplings:[{at:4.5}]},
+// 07
+  {name:'Season39&40',info:'ポールの数は31本。初めて回転軸が右にずれた。',
+    platforms:6,axisX:.30, axisStyle:'wire',period:6,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,7]],[4,[2,4,6,8]]]},
+      {dir:-1,rows:[[5,[2,6,8]],[5.5,[1,3,7]],[6,[2,6,8]]]}],
+    couplings:[{at:4.5}]},
+// 08
+  {name:'Season41',info:'ポールの数は31本。回転軸がさらに右に移動。',
+    platforms:6,axisX:.45, axisStyle:'wire',period:6,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,7]],[4,[2,4,6,8]]]},
+      {dir:-1,rows:[[5,[2,6,8]],[5.5,[1,3,7]],[6,[2,6,8]]]}],
+    couplings:[{at:4.5}]},
+// 09
+  {name:'World Cup 2022',info:'しれっとポールが2本追加され、33本に増量。',
+    platforms:6,axisX:.30,axisStyle:'wire',period:6,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,5,7]],[4,[2,4,6,8]]]},
+      {dir:-1,rows:[[5,[2,6,8]],[5.5,[1,3,7]],[6,[2,4,6,8]]]}],
+    couplings:[{at:4.5}]},
+// 10
+  {name:'Season42',info:'ポールの数は37本。2本並んだポールにびっくり。',
+    platforms:6,axisX:.30,axisStyle:'wire',period:7.5,
+    segments:[
+      {dir:1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,5,7]],[4,[2,4,6,8]],[4.25,[2,4,6,8]]]},
+      {dir:-1,rows:[[4.75,[2,6,8]],[5.5,[1,3,7]],[6,[2,4,6,8]]]}],
+    couplings:[{at:4.5,cover:false}]},
+// 11
+  {name:'Season43',info:'ポールの数は38本。回転が相入れ替わる。',
+    platforms:6,axisX:.30,axisStyle:'wire',period:7.5,
+    segments:[
+      {dir:-1,rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,4,7]],[3,[2,5,8]],[3.5,[1,3,7]],[4,[2,4,6,8]],[4.25,[2,4,6,8]]]},
+      {dir:1,rows:[[4.85,[2,4,6,8]],[5.5,[1,3,5,7]],[6,[2,4,6,8]]]}],
+    couplings:[{at:4.5,cover:false}]},
+// 12
+  {name:'Season44 仮仕様',info:'ポールの数は55本。1列に5本の骨ってできるんだ。',
+    platforms:8,axisX:.30,axisStyle:'wire',period:7,platformColors:['redGrey','redGrey','redGrey','redGrey','yellowRed','yellowRed','redGrey','redGrey'], 
+    segments:[
+      {dir:-1,boneColors:'redGrey', rows:[[1,[1,4,6]],[1.5,[3,5,7]],[2,[1,3,6]],[2.5,[1,5,7]],[3,[2,5,8]],[3.5,[1,3,7]],[4,[2,4,6,8]],[4.25,[2,4,6,8]]]},
+      {dir:1,boneColors:'yellowRed', rows:[[4.85,[2,4,6,8]],[5.5,[1,5,7]],[6,[2,4,6,8]],[6.5,[1,3,5,7]]]},
+      {dir:-1,boneColors:'redGrey', rows:[[7,[2,4,7]],[7.25,[1,6]],[8,[2,4,6,8]],[8.5,[1,2,3,5,7]]]}],
+    couplings:[{at:4.5,cover:false},{at:6.8,cover:false}] }
+];
+
+
+// ================= 作成コース(合言葉) =================
+// コースの内容を短い文字列(合言葉)に符号化・復号する。サーバー不要。入力は信用せず、復号時にすべて検証する。
+// 文字: A-Z a-z 0-9 - _ の64種(1文字=6ビット)。
+// ビット構成: 版(2) 足場数-1(4) 軸位置(3) | 名前: 長さ(4) と英数字(6ビット/字) | ボーン列(間隔の符号+面の符号)と区間の境目の記号を並べ、終端の記号
+//   | 最初の区間の回転方向(1)・周期(4)・配色(1) | チェックサム(8)
+// 区間の境目は、標準(新しい区間が、前の区間と回転方向・配色が反対で周期が同じ)なら4ビットの記号だけ。標準でなければ記号+回転方向(1)・周期(4)・配色(1)。
+// 境目が多いコースは、列ごとに境目の印を付ける書き方(版1)のほうが短くなる。符号化は、文字数が少ないほうを選ぶ(同じなら版0)。
+// ・位置は足場番号の0.25刻み(=0.3m。ボーンの太さと同じなので、ボーンを接して並べられる)。
+// ・面は「回転すると同じ形」でまとめた35種類の形(短い符号)と、回転量で表す。
+// ・カップリングは合言葉に入れない。区間の境目(記号)の位置から、境目をはさむ2列の真ん中に自動で置く。境目をはさむ2列は0.6m(足場番号0.5)以上離す。
+// ・配色は区間ごとに1つ(0=redGrey / 1=yellowRed)で、その区間のボーンと、その区間にある足場の両方に使う(足場iは「位置がi未満のカップリングの数」番目の区間)。
+const CODE_CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const CODE_NAME62='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const CODE_BUDGET=150;                         // 合言葉の最大文字数。150は、この形式で作れる最長(足場16・63列・最も符号が長い形・名前8字)なので、実質的に上限なし。復号でも、これを超えるものは拒否する
+const CUSTOM_MAX_PLATFORMS=16, CUSTOM_NAME_MAX=8;   // 足場数・名前の長さの上限(区間=カップリングの数に上限はない。合言葉の文字数の上限が実質の上限になる)
+const CUSTOM_GRID=4;                           // 位置の刻み(足場番号の1/4)
+const CUSTOM_BOUNDARY_GAP=2;                   // 境目をはさむ2列の最小間隔(刻みの数。2=足場番号0.5=0.6m)
+const CUSTOM_AXIS_STEPS=3, CUSTOM_AXIS_UNIT=.15;   // 軸位置=(値-3)×0.15m(-0.45〜+0.45の7段階)
+const CUSTOM_PERIOD_MIN=3, CUSTOM_PERIOD_STEP=.5, CUSTOM_PERIOD_N=15;    // 周期=3+値×0.5秒(3〜10)
+const CUSTOM_PRESETS=['redGrey','yellowRed'];
+// 面の形(回転でまとめた35種類。面ビット列の最小値の昇順)ごとの符号長。既存12コースの傾向から決めた正準ハフマン符号(長さを変えると合言葉の互換性が失われる)
+const MASK_CLASS_LENS=[6,8,8,8,5,8,8,8,5,8,2,8,8,8,8,8,2,8,8,8,8,7,7,7,7,7,7,2,6,7,7,7,7,7,7];
+const codeRot=(m,r)=>((m<<r)|(m>>(8-r)))&255;
+function codeMaskClass(m){let best=256;const seen=new Set();for(let r=0;r<8;r++){const x=codeRot(m,r);seen.add(x);if(x<best)best=x;}let r0=0;while(codeRot(best,r0)!==m)r0++;return{canon:best,orbit:seen.size,r:r0};}
+const MASK_CODE=(()=>{
+  const s=new Set();for(let m=1;m<256;m++)s.add(codeMaskClass(m).canon);
+  const ord=[...s].sort((a,b)=>a-b).map((c,i)=>({c,l:MASK_CLASS_LENS[i]})).sort((a,b)=>a.l-b.l||a.c-b.c);
+  const tab={},rev={};let code=0,pl=ord[0].l;
+  ord.forEach((o,i)=>{if(i){code=(code+1)<<(o.l-pl);pl=o.l;}tab[o.c]={code,len:o.l};(rev[o.l]=rev[o.l]||{})[code]=o.c;});
+  return{tab,rev};
+})();
+function codeCrc8(bits){let c=0;for(const x of bits){const f=((c>>7)&1)^x;c=(c<<1)&255;if(f)c^=7;}return c;}
+function codeBitsW(){const b=[];return{b,u(v,n){for(let i=n-1;i>=0;i--)b.push((v>>i)&1);}};}
+function codeBitsR(b){let i=0;return{pos:()=>i,u(n){if(i+n>b.length)throw new Error('合言葉が短すぎます');let v=0;for(let k=0;k<n;k++)v=(v<<1)|b[i++];return v;}};}
+function codeMaskPut(w,m){const {canon,orbit,r}=codeMaskClass(m),c=MASK_CODE.tab[canon];w.u(c.code,c.len);w.u(r,Math.log2(orbit));}
+function codeMaskGet(r){let code=0;for(let len=1;len<=8;len++){code=(code<<1)|r.u(1);const c=MASK_CODE.rev[len]&&MASK_CODE.rev[len][code];if(c!==undefined)return codeRot(c,r.u(Math.log2(codeMaskClass(c).orbit)));}throw new Error('合言葉が正しくありません');}
+// 列の並びの記号(単位0.25)。版0=境目がまばらなとき / 版1=境目が多いとき(短いほうを自動で選ぶ)
+//  版0: 0=間隔2 / 10=間隔1 / 110+3ビット=間隔3〜10 / 1110=標準の境目 / 11110=終端 / 111110+6ビット=間隔11〜74 / 111111+(回転方向1・周期4・配色1)=標準でない境目
+//  版1: 0=間隔2 / 10=間隔1 / 110+3ビット=間隔3〜10 / 1110=終端 / 1111+6ビット=間隔11〜74。2列目からは、間隔の直後に境目の印: 0=なし / 10=標準の境目 / 11+(回転方向1・周期4・配色1)=標準でない境目
+const CODE_STD=14,CODE_END=30,CODE_ESC_GAP=62,CODE_CUSTOM=63;
+function codeGapPut(w,g,dense){if(g===2)w.u(0,1);else if(g===1)w.u(2,2);else if(g>=3&&g<=10){w.u(6,3);w.u(g-3,3);}else if(g>=11&&g<=74){if(dense)w.u(15,4);else w.u(CODE_ESC_GAP,6);w.u(g-11,6);}else throw new Error('ボーン列の間隔が範囲外です');}
+function codeSymGet(r,dense){
+  if(!r.u(1))return 2;if(!r.u(1))return 1;if(!r.u(1))return 3+r.u(3);
+  if(dense){if(!r.u(1))return 'end';return 11+r.u(6);}
+  if(!r.u(1))return 'std';if(!r.u(1))return 'end';if(!r.u(1))return 11+r.u(6);return 'custom';
+}
+const customNameError=name=>typeof name==='string'&&/^[A-Za-z0-9]{0,8}$/.test(name)?'':'コース名は英字・数字だけで'+CUSTOM_NAME_MAX+'文字までです';
+const customOnGrid=(v,unit,off=0)=>{const q=v/unit+off;return Math.abs(q-Math.round(q))<1e-6?Math.round(q):null;};
+function codeEncodeRaw(def){   // コース定義→合言葉(文字数の上限は見ない)。位置が刻みに合わない、などは例外(日本語のエラー文)。def.couplingsは使わない(境目から自動で決まる)
+  const d={...COURSE_DEFAULTS,...def},G=CUSTOM_GRID,N=d.platforms;
+  if(!Number.isInteger(N)||N<1||N>CUSTOM_MAX_PLATFORMS)throw new Error('足場数は1〜'+CUSTOM_MAX_PLATFORMS+'です');
+  const axis=customOnGrid(d.axisX,CUSTOM_AXIS_UNIT,CUSTOM_AXIS_STEPS);
+  if(axis===null||axis<0||axis>2*CUSTOM_AXIS_STEPS)throw new Error('軸位置は0・±0.15・±0.3・±0.45mのどれかです');
+  const ne=customNameError(d.name||'');if(ne)throw new Error(ne);
+  if(!Array.isArray(d.segments)||d.segments.length<1)throw new Error('区間がありません');
+  const name=d.name||'',params=[],rows=[];let last=null;
+  d.segments.forEach((sd,k)=>{
+    const dir=(sd.dir||1)>0?1:-1,pi=customOnGrid((sd.period||d.period)-CUSTOM_PERIOD_MIN,CUSTOM_PERIOD_STEP);
+    if(pi===null||pi<0||pi>=CUSTOM_PERIOD_N)throw new Error('周期は3〜10秒の0.5秒刻みです');
+    const col=CUSTOM_PRESETS.indexOf(sd.boneColors||(dir>0?'redGrey':'yellowRed'));if(col<0)throw new Error('配色が不正です');
+    params.push([dir>0?0:1,pi,col]);
+    const rs=(sd.rows||[]).map(([pos,faces])=>{
+      const p=customOnGrid(pos,1/G);if(p===null||p<G||p>G*N+2)throw new Error('ボーン列の位置が範囲外です');
+      if(!Array.isArray(faces)||!faces.length||new Set(faces).size!==faces.length||faces.some(f=>!Number.isInteger(f)||f<1||f>8))throw new Error('ボーンの面の指定が不正です');
+      return[p,faces.reduce((m,f)=>m|1<<(f-1),0)];
+    }).sort((a,b)=>a[0]-b[0]);
+    if(!rs.length)throw new Error('ボーンのない区間があります');
+    rs.forEach(([p],i)=>{if(i&&p===rs[i-1][0])throw new Error('同じ位置にボーン列が2つあります');});
+    if(k&&rs[0][0]-last<CUSTOM_BOUNDARY_GAP)throw new Error('区間の境目をはさむ2列は0.6m以上離してください');
+    rs.forEach(([p,m])=>rows.push([p,m,k]));last=rs[rs.length-1][0];
+  });
+  const build=dense=>{   // dense=false(版0)・true(版1)のビット列を作る
+    const w=codeBitsW();w.u(dense?1:0,2);w.u(N-1,4);w.u(axis,3);w.u(name.length,4);for(const ch of name)w.u(CODE_NAME62.indexOf(ch),6);
+    let prev=2;
+    rows.forEach(([p,m,k],i)=>{
+      const b=i>0&&k!==rows[i-1][2];let std=false;   // b=この列から新しい区間 / std=その境目が標準(回転方向・配色が反対で周期が同じ)
+      if(b){const q=params[k-1],c=params[k];std=c[0]===1-q[0]&&c[2]===1-q[2]&&c[1]===q[1];}
+      const custom=()=>{w.u(params[k][0],1);w.u(params[k][1],4);w.u(params[k][2],1);};
+      if(!dense){if(b){if(std)w.u(CODE_STD,4);else{w.u(CODE_CUSTOM,6);custom();}}codeGapPut(w,p-prev,false);}
+      else{codeGapPut(w,p-prev,true);if(i>0){if(!b)w.u(0,1);else if(std)w.u(2,2);else{w.u(3,2);custom();}}}
+      codeMaskPut(w,m);prev=p;
+    });
+    if(dense)w.u(14,4);else w.u(CODE_END,5);   // 終端
+    w.u(params[0][0],1);w.u(params[0][1],4);w.u(params[0][2],1);   // 最初の区間の設定
+    w.u(codeCrc8(w.b),8);return w.b;
+  };
+  const a=build(false),c=build(true),bits=Math.ceil(c.length/6)<Math.ceil(a.length/6)?c:a;   // 文字数が少ないほう(同じなら版0)
+  while(bits.length%6)bits.push(0);
+  let s='';for(let i=0;i<bits.length;i+=6){let v=0;for(let k=0;k<6;k++)v=(v<<1)|bits[i+k];s+=CODE_CHARS[v];}
+  return s;
+}
+function encodeCourse(def){   // コース定義→合言葉。上限(CODE_BUDGET文字)を超えるときも例外
+  const s=codeEncodeRaw(def);
+  if(s.length>CODE_BUDGET)throw new Error('合言葉が長すぎます(上限'+CODE_BUDGET+'文字)');
+  return s;
+}
+function customBuild(name,N,axisX,segs){   // 区間(複数のときは、どの区間にも1列以上のボーンがあること)から、ゲームに読み込む定義を作る。カップリングは境目をはさむ2列の真ん中、足場の配色はその足場がある区間の配色
+  const cps=[];for(let k=1;k<segs.length;k++){const a=segs[k-1].rows,b=segs[k].rows;cps.push((a[a.length-1][0]+b[0][0])/2);}
+  const platformColors=[];for(let i=1;i<=N;i++)platformColors.push(segs[cps.filter(c=>c<i).length].boneColors);
+  return{name,custom:true,platforms:N,axisX,axisStyle:'wire',period:segs[0].period,platformColors,segments:segs,couplings:cps.map(at=>({at,cover:false}))};
+}
+function decodeCourse(str){   // 合言葉→コース定義。不正なら日本語のエラー文つきの例外
+  const s=String(str==null?'':str).trim();
+  if(!s)throw new Error('合言葉が空です');
+  if(s.length>CODE_BUDGET)throw new Error('合言葉が長すぎます');
+  const bits=[];
+  for(const ch of s){const v=CODE_CHARS.indexOf(ch);if(v<0)throw new Error('合言葉に使えない文字が含まれています');for(let k=5;k>=0;k--)bits.push((v>>k)&1);}
+  const r=codeBitsR(bits),G=CUSTOM_GRID;
+  const ver=r.u(2);if(ver>1)throw new Error('対応していない版の合言葉です');
+  const dense=ver===1;
+  const N=r.u(4)+1;
+  const axis=r.u(3);if(axis>2*CUSTOM_AXIS_STEPS)throw new Error('軸位置が範囲外です');
+  const nl=r.u(4);if(nl>CUSTOM_NAME_MAX)throw new Error('コース名が長すぎます');
+  let name='';for(let i=0;i<nl;i++){const k=r.u(6);if(k>=CODE_NAME62.length)throw new Error('コース名に使えない文字が含まれています');name+=CODE_NAME62[k];}
+  const groups=[{rows:[],kind:null}];let prev=2,need=false,n=0;   // need=境目の直後で、次の列の間隔を検査する(版0)
+  const cur=()=>groups[groups.length-1];
+  const readCustom=()=>{const dir=r.u(1),pi=r.u(4),col=r.u(1);if(pi>=CUSTOM_PERIOD_N)throw new Error('周期が範囲外です');return[dir,pi,col];};
+  for(;;){
+    const g=codeSymGet(r,dense);
+    if(g==='end'){if(!cur().rows.length)throw new Error('ボーンのない区間があります');break;}
+    if(g==='std'||g==='custom'){   // 版0の境目
+      if(!cur().rows.length)throw new Error('ボーンのない区間があります');
+      groups.push({rows:[],kind:g==='std'?'std':readCustom()});need=true;continue;
+    }
+    if(dense&&n>0&&r.u(1)){   // 版1: 2列目から、間隔の直後に境目の印
+      const kind=r.u(1)?readCustom():'std';
+      if(g<CUSTOM_BOUNDARY_GAP)throw new Error('区間の境目をはさむ2列が近すぎます');
+      groups.push({rows:[],kind});
+    }
+    if(need&&g<CUSTOM_BOUNDARY_GAP)throw new Error('区間の境目をはさむ2列が近すぎます');
+    need=false;prev+=g;if(prev<G||prev>G*N+2)throw new Error('ボーン列の位置が範囲外です');
+    cur().rows.push([prev,codeMaskGet(r)]);n++;
+  }
+  if(!n)throw new Error('ボーンが1本もありません');
+  const pr=[];{const dir=r.u(1),pi=r.u(4),col=r.u(1);if(pi>=CUSTOM_PERIOD_N)throw new Error('周期が範囲外です');pr.push([dir,pi,col]);}
+  for(let k=1;k<groups.length;k++){   // 標準の境目は前の区間から決まる
+    const q=pr[k-1],std=[1-q[0],q[1],1-q[2]],kd=groups[k].kind;
+    if(kd==='std')pr.push(std);else{if(kd[0]===std[0]&&kd[1]===std[1]&&kd[2]===std[2])throw new Error('合言葉が正しくありません');pr.push(kd);}
+  }
+  const segs=groups.map((g,k)=>({dir:pr[k][0]?-1:1,period:CUSTOM_PERIOD_MIN+pr[k][1]*CUSTOM_PERIOD_STEP,boneColors:CUSTOM_PRESETS[pr[k][2]],rows:g.rows.map(([p,m])=>{const faces=[];for(let f=1;f<=8;f++)if(m&(1<<(f-1)))faces.push(f);return[p/G,faces];})}));
+  const end=r.pos(),chk=r.u(8);
+  if(codeCrc8(bits.slice(0,end))!==chk)throw new Error('合言葉が正しくありません(写し間違い、または欠けています)');
+  if(bits.length-r.pos()>=6||bits.slice(r.pos()).some(x=>x))throw new Error('合言葉の末尾が不正です');
+  const axisX=(axis-CUSTOM_AXIS_STEPS)*15/100;
+  let again='';try{again=codeEncodeRaw({name,platforms:N,axisX,segments:segs});}catch(_){}
+  if(again!==s)throw new Error('合言葉が正しくありません');   // 同じコースの書き方が一通りになるよう、短いほうの書き方でないもの(版の選び間違いなど)は拒否する
+  return customBuild(name,N,axisX,segs);
+}
+// ================= /作成コース(合言葉) =================
+// ================= クリエイトモード(編集の計算) =================
+// 編集中のコース(ed) = {name,platforms,axisIdx,segs:[{dir,period,col}],rows:[{p,m,k}]}
+//   p=列の位置(足場番号の0.25刻みの番号。足場番号=p/4) / m=面のビット(面1=ビット0) / k=区間の番号。rowsは位置の昇順。
+// 操作はすべて「新しいedを返す(不正なら日本語のエラー文つきの例外)」。元のedは変えないので、取り消し・やり直しは過去のedを戻すだけ。
+const edNew=()=>({name:'',platforms:6,axisIdx:CUSTOM_AXIS_STEPS,segs:[{dir:1,period:6,col:0}],rows:[]});
+const edClone=e=>JSON.parse(JSON.stringify(e));
+const edFaces=m=>{const f=[];for(let i=1;i<=8;i++)if(m&(1<<(i-1)))f.push(i);return f;};
+const edPosMin=()=>CUSTOM_GRID, edPosMax=e=>CUSTOM_GRID*e.platforms+2;
+const edAxisX=e=>(e.axisIdx-CUSTOM_AXIS_STEPS)*15/100;
+function edDef(e){   // encodeCourseに渡せる定義
+  return{name:e.name,platforms:e.platforms,axisX:edAxisX(e),segments:e.segs.map((s,k)=>({dir:s.dir,period:s.period,boneColors:CUSTOM_PRESETS[s.col],rows:e.rows.filter(r=>r.k===k).map(r=>[r.p/CUSTOM_GRID,edFaces(r.m)])}))};
+}
+function edRender(e){const d=edDef(e);return customBuild(d.name,d.platforms,d.axisX,d.segments);}   // ゲームに読み込む定義
+function edCheck(e){   // 不正なら例外。正しければ合言葉の文字数(ボーンがなければ0)を返す
+  if(!Number.isInteger(e.platforms)||e.platforms<1||e.platforms>CUSTOM_MAX_PLATFORMS)throw new Error('足場数は1〜'+CUSTOM_MAX_PLATFORMS+'です');
+  if(!Number.isInteger(e.axisIdx)||e.axisIdx<0||e.axisIdx>2*CUSTOM_AXIS_STEPS)throw new Error('軸位置が範囲外です');
+  const ne=customNameError(e.name);if(ne)throw new Error(ne);
+  if(!e.segs.length)throw new Error('区間がありません');
+  e.segs.forEach(s=>{
+    if(s.dir!==1&&s.dir!==-1)throw new Error('回転方向が不正です');
+    if(s.col!==0&&s.col!==1)throw new Error('配色が不正です');
+    const pi=customOnGrid(s.period-CUSTOM_PERIOD_MIN,CUSTOM_PERIOD_STEP);if(pi===null||pi<0||pi>=CUSTOM_PERIOD_N)throw new Error('周期は3〜10秒の0.5秒刻みです');
+  });
+  e.rows.forEach((r,i)=>{if(i&&(r.p<=e.rows[i-1].p||r.k<e.rows[i-1].k))throw new Error('ボーン列の並びが不正です');if(!Number.isInteger(r.k)||r.k<0||r.k>=e.segs.length)throw new Error('区間の番号が不正です');});
+  if(!e.rows.length){if(e.segs.length!==1)throw new Error('ボーンのない区間があります');return 0;}
+  return encodeCourse(edDef(e)).length;   // 位置・面・区間の境目の間隔・文字数の上限の検査は、符号化と同じものを使う
+}
+function edOp(e,fn){const n=edClone(e);fn(n);edCheck(n);return n;}
+const edFind=(e,p)=>e.rows.findIndex(r=>r.p===p);
+const edSegAt=(e,c)=>{let k=e.rows.length?e.rows[0].k:0;for(const r of e.rows){if(r.p<=c)k=r.k;else break;}return k;};   // 位置cがどの区間か(c以前の最後の列の区間。なければ最初の区間)
+function edDrop(n,i){   // 列を消す。その区間の最後の列なら、区間ごとなくす
+  const k=n.rows[i].k;n.rows.splice(i,1);
+  if(n.segs.length>1&&!n.rows.some(r=>r.k===k)){n.segs.splice(k,1);n.rows.forEach(r=>{if(r.k>k)r.k--;});}
+}
+function edInsert(n,p,m){   // 新しい列。前の列と同じ区間に入れ、境目をはさむ間隔が足りなければ次の列の区間に入れる
+  let i=n.rows.findIndex(r=>r.p>p);if(i<0)i=n.rows.length;
+  const prev=i>0?n.rows[i-1]:null,next=i<n.rows.length?n.rows[i]:null;let k;
+  if(!prev&&!next)k=0;else if(!prev)k=next.k;else if(!next)k=prev.k;else if(prev.k===next.k)k=prev.k;
+  else if(next.p-p>=CUSTOM_BOUNDARY_GAP)k=prev.k;else if(p-prev.p>=CUSTOM_BOUNDARY_GAP)k=next.k;
+  else throw new Error('区間の境目に近すぎます(境目をはさむ2列は0.6m以上離します)');
+  n.rows.splice(i,0,{p,m,k});
+}
+function edToggle(e,p,f){   // 位置pの面fのボーンを置く/外す(列がなければ作り、面がなくなれば列を消す)
+  return edOp(e,n=>{
+    if(!Number.isInteger(f)||f<1||f>8)throw new Error('面は1〜8です');
+    if(!Number.isInteger(p)||p<edPosMin()||p>edPosMax(n))throw new Error('この位置にはボーンを置けません');
+    const i=edFind(n,p);
+    if(i>=0){n.rows[i].m^=1<<(f-1);if(!n.rows[i].m)edDrop(n,i);}else edInsert(n,p,1<<(f-1));
+  });
+}
+function edClearRow(e,p){return edOp(e,n=>{const i=edFind(n,p);if(i<0)throw new Error('この位置にボーンはありません');edDrop(n,i);});}
+function edSetPlatforms(e,N){
+  return edOp(e,n=>{
+    if(!Number.isInteger(N)||N<1||N>CUSTOM_MAX_PLATFORMS)throw new Error('足場数は1〜'+CUSTOM_MAX_PLATFORMS+'です');
+    const far=n.rows.find(r=>r.p>CUSTOM_GRID*N+2);if(far)throw new Error('足場番号'+(far.p/CUSTOM_GRID)+'のボーンが範囲外になります。先にボーンを消してください');
+    n.platforms=N;
+  });
+}
+const edSetAxis=(e,i)=>edOp(e,n=>{n.axisIdx=i;});
+const edSetName=(e,s)=>edOp(e,n=>{n.name=s;});
+const edSetSeg=(e,k,patch)=>edOp(e,n=>{if(!n.segs[k])throw new Error('区間がありません');Object.assign(n.segs[k],patch);});
+function edSplit(e,c){   // 位置c以前の最後の列と、それより後の列の間で区間を分ける。新しい区間は、回転方向と配色を反対にして始める
+  return edOp(e,n=>{
+    let i=-1;n.rows.forEach((r,j)=>{if(r.p<=c)i=j;});
+    if(i<0)throw new Error('分けたい位置より前にボーンがありません');
+    const a=n.rows[i],b=n.rows[i+1];
+    if(!b||b.k!==a.k)throw new Error('分けたい位置より後に、同じ区間のボーンがありません');
+    if(b.p-a.p<CUSTOM_BOUNDARY_GAP)throw new Error('区間の境目をはさむ2列は0.6m以上離してください');
+    const base=n.segs[a.k];n.segs.splice(a.k+1,0,{dir:-base.dir,period:base.period,col:1-base.col});
+    n.rows.forEach(r=>{if(r.k>a.k||(r.k===a.k&&r.p>a.p))r.k++;});
+  });
+}
+const edMerge=(e,k)=>edOp(e,n=>{   // 区間kとk+1を結合する(kの設定を残す)
+  if(!(k>=0&&k+1<n.segs.length))throw new Error('結合できる区間がありません');
+  n.segs.splice(k+1,1);n.rows.forEach(r=>{if(r.k>k)r.k--;});
+});
+const edToCode=e=>encodeCourse(edDef(e));   // 合言葉の発行(ボーンがなければ例外)
+function edFromCode(s){const d=decodeCourse(s);const n=edNew();n.name=d.name;n.platforms=d.platforms;n.axisIdx=Math.round(d.axisX*100/15)+CUSTOM_AXIS_STEPS;n.segs=d.segments.map(sg=>({dir:sg.dir,period:sg.period,col:CUSTOM_PRESETS.indexOf(sg.boneColors)}));n.rows=[];d.segments.forEach((sg,k)=>sg.rows.forEach(([pos,faces])=>n.rows.push({p:Math.round(pos*CUSTOM_GRID),m:faces.reduce((a,f)=>a|1<<(f-1),0),k})));edCheck(n);return n;}
+// ================= /クリエイトモード(編集の計算) =================
+
+// --- コース(単位m) ---
+const PLATFORM_RADIUS=.15;   // 足場の半径(直径30cm)
+const DECK_HEIGHT=1;         // スタート・ゴール台と足場上面の高さ
+const POND_HALF_WIDTH=3;     // 池の半幅(コースと直角方向。幅=2倍)
+const DECK_HALF_WIDTH=3.75;   // コース05以降の台の半幅(幅7.5m)
+const NARROW_DECK_COURSES=4, DECK_HALF_WIDTH_NARROW=1.5;   // コース01〜NARROW_DECK_COURSESの台の半幅(幅3m)
+const DECK_EDGE_OFFSET=.35;  // 立ち位置から台の池側の端までの距離
+const START_DECK_END=4;      // スタート台の後端z
+const GOAL_DECK_LEN=3.95;    // ゴール台の長さ(足場側の端から奥へ)
+
+// --- 障害物 ---
+const BONE_LENGTH=2.1;      // ボーンの長さ(軸の中心から先端まで)
+const BONE_RADIUS=.15;       // ボーンの半径(直径30cm)
+const BONE_TIP_LENGTH=.45;   // 先端のグレー部分の長さ
+const AXIS_HEIGHT=DECK_HEIGHT+2.55;   // 軸の高さ
+const AXIS_SIDE=.3;          // 軸の8角形の1辺
+const COUPLING_COVER={w:.45,h:.45,len:.7};   // カバーボックス(奥行き方向x, 高さ, 進行方向z)。軸の区間の隙間=len
+const COUPLING_BODY={w:.30,h:.30,len:.45};   // カップリング(外枠を含む)。カバーボックスの中心に置く
+const COUPLING_COLOR=0x111111;               // カバーボックス・カップリングの色
+const PILLAR_EXT_RATIO=1.5;        // カップリング/カバーボックスを使うコース: 地面から立つ4本の支柱を、通常の高さの何倍に伸ばすか(上端を4本のトラスで囲う)
+const COUPLING_TRUSS_CLEARANCE=.3;   // カップリング採用: 奥行き方向の吊り元のトラスの中心を、ボーンが12時に来たときの先端の高さ(軸+ボーン長)より何m上に置くか
+const HANGER_W=.1;                 // カップリングを吊る細いトラスの断面の半幅(中心線)。カバーボックスは通常のトラスで吊る
+const CORNER_BLOCK=.46;            // トラス同士が交差する所に置くコーナーブロック(立方体)の一辺。通常のトラスの外面の幅(2×(.2+.03))
+const WIRE_ENDPLATE=true,WIRE_ENDPLATE_INSET=.003,WIRE_ENDPLATE_THICK=.03;   // ワイヤーフレーム軸の端面に貼る8角形の板(INSET=端面から内側へずらす距離)
+const WIRE_PIPE_RADIUS=.03,WIRE_COLORS=[0xe02020,0xffd400];   // ワイヤーフレーム軸のパイプ半径・色(区間の順: 前半=赤 / 後半=黄)
+const PLATFORM_PRESETS={      // 足場の色のプリセット(body=足場の本体 / cap=端面側=上部)
+  redGrey:{body:0xe02020,cap:0x9a9a9a},     // 赤/グレー
+  yellowRed:{body:0xd81e24,cap:0xffd400}    // 黄色/赤(端面側が黄、それ以外が赤)
+};
+const REVERSE_COLORS={body:0xffd400,tip:0xd81e24};   // 逆回転ボーンの配色(本体, 先端)。正回転は本体赤・先端グレー
+let TRUSS_X=DECK_HALF_WIDTH+.2+.03;   // トラスの塔の中心のx位置(±)。塔の内側の面どうしの距離=台の幅(塔の半幅=中心線.2+パイプ半径.03)
+const START_EQUIP_Z=0;       // スタート側のトラス・モーターの進行方向の位置(0=操作キャラの0歩目の真上)
+const CARPET_RED_WIDTH=2;        // 赤いカーペットの幅(中央)。その外側は台の端まで黒/青
+const CARPET_BLUE=0x6599ED;      // コース02以降のカーペットの青(コース01は黒)。コース05以降は台の側面もこの青
+const DECK_SIDE_GREY=0x9a9a9a;   // コース01〜04の台の側面(奥行き方向と垂直な面)の灰色
+const AXIS_END_GAP=.15;      // 回転軸の両端と、モーター(スタート側)・軸受け(ゴール側)の障害物側の端面との間のすきま
+const LOW_BEAM_SIDE=.3;   // スタート側・ゴール側の両トラスの下段の梁(モーター/軸受けが乗る奥行き方向の梁)のみの断面の1辺(パイプの外面から外面まで)。塔と上空の梁は通常の寸法
+const LOW_BEAM_PIPE_R=.03*.7;   // その梁のパイプ半径(従来の.03より30%細い)
+const TRUSS_FADE_OPACITY=.1; // 失敗時のスタート側トラス・モーターの不透明度
+
+// --- 当たり判定 ---
+const FRONT_GRACE_ARC={normal:0,bolt:0,vol:.10};   // 正面からの接触の猶予(m)。接触してから、ボーンの先端がこの弧の長さだけ回るまでに判定範囲の外へ出れば失敗にしない(0=猶予なし)。キャラごとに設定: 山田さん=normal / ヴォルトマン=bolt / シスター=vol
+const HEAD_HIT=false;        // 頭部の当たり判定(false=頭部は判定しない。頭の高さはBODIESのheadで指定。headの無い体型は対象外)
+const HIT_START=0;           // ボーン上の判定開始位置(軸中心からの距離)。0=ボーン全体 / BONE_LENGTH-BONE_TIP_LENGTH=グレー先端のみ
+const BODIES={               // 体型。h=身長 t=進行方向の厚み hip=腰の高さ(=脚の長さ) seg=[高さ下,幅下,高さ上,幅上]の積層(足元基準)
+  normal:{h:1.74,head:1.54,t:.21,hip:.77,seg:[[0,.33,.77,.33],[.77,.33,1.155,.26],[1.155,.26,1.54,.40],[1.54,.16,1.74,.16]]},
+  bolt:{h:1.74,head:1.54,t:.21,hip:.77,seg:[[0,.33,.77,.33],[.77,.33,1.155,.26],[1.155,.26,1.54,.40],[1.54,.16,1.74,.16]]},
+  vol:{h:1.74,t:.21,hip:.77,seg:[[0,.33,.77,.33],[.77,.6,1.74,.6]]}
+};
+
+// --- 操作 ---
+const TWO_STEP_SPEED=1.2;    // 2歩ボタンで2歩動くときの1歩当たりの速度倍率(1歩移動=1.0。)
+const QUEUE_OVERWRITE=false; // 移動中に押したボタンの記憶(1回分)。false=最初の1回を保持し以降は無視 / true=最後に押したボタンで上書き
+const STEP_TIME=.25;         // 1行動(片足/両足)にかかる秒数
+const LEG_RADIUS=.085;       // 脚の半径(当たり判定と見た目)
+const LEG_X=.0825;           // 左右の脚の中心の、体の中心からの距離(左脚=進行方向の前 / 右脚=後ろ)
+const RETRY_GUARD_MS=700;    // 失敗・クリア表示の直後にリトライを受け付けない時間
+const DOUBLE_TAP_MS=350;     // ダブルタップ判定の間隔
+
+// --- カメラ ---
+const EYE_HEIGHT=1.6;        // 目の高さ(カーペット上面から)
+const FOV_LANDSCAPE=80;      // 縦の視野角(横画面)
+const FOV_PORTRAIT=100;      // 縦の視野角(縦画面。大きいほど広角)
+const CAM_DEFAULT_YAW=.15;   // 初期の向き(左が正, rad)
+const CAM_DEFAULT_PITCH=-.3; // 初期の上下の向き(下が負, rad)
+const CAM_BACK_MAX=1;        // シークバーで後ろに下げられる最大距離
+const LOOK_SENS=.004;        // プレイ中のドラッグ感度
+const ORBIT_SENS=.006;       // 失敗画面のドラッグ感度
+const GHOST_BACK=.25;        // この距離以上カメラを下げると操作キャラを薄く表示
+const GHOST_OPACITY={normal:.1,bolt:.1,vol:.2};   // 薄く表示するときの不透明度
+const FAIL_CAM_OFFSET=[6.2,.3,3.8];   // 失敗画面の初期カメラ位置(接触点からの相対x,y,z)
+const PV_ZOOM_MIN=2,PV_ZOOM_MAX_FACTOR=1.5,PV_WHEEL_SENS=.001;   // プレビューのカメラ: 最小距離(m) / 最大距離=初期距離の何倍まで引けるか(ボーンが見えなくなるのを防ぐ) / ホイール感度
+const TITLE_CAM_MIN_DIST=7.5,TITLE_CAM_SCALE=.55;   // タイトル背景のカメラ距離(コースの全長×係数と、この最小値の大きい方)
+const FAIL_CAM_TIME=1;       // 失敗画面でカメラが引く秒数
+const ORBIT_MIN=2,ORBIT_MAX=16;       // 失敗画面のズーム距離の範囲
+
+// --- 横視点(ベータ。タイトルの「VIEW」でON。視点だけの機能で、当たり判定・操作は変わらない) ---
+const SIDE_DIST_MIN=2,SIDE_DIST_MAX=10,SIDE_DIST_DEFAULT=5;   // カメラとプレイヤーの距離(m)の範囲と初期値。スライダー・マウスホイールで変える
+const SIDE_CAM_HEIGHT=1.8,SIDE_LOOK_HEIGHT=.9;   // カメラの高さ / 注視点の高さ(どちらも足場上面から)
+const SIDE_ANGLE_MAX=45*Math.PI/180,SIDE_ANGLE_SENS=.006;   // 周回角度の上限(真横=0から±) / 左右ドラッグの感度(rad/px)
+const SIDE_EDIT_DIST=6,SIDE_EDIT_EDGEON=.2;   // 編集画面の横視点: 軸を見る距離(m) / 面が真横に重なって見えるとみなす向きの閾値(|cos(向き)×cos(上下)|がこれ未満)
+
+// --- 落水演出 ---
+const FALL_TIME=.9;          // 落下にかかる秒数
+const FALL_PUSH=.4;          // 押される距離
+const FALL_DROP=3.4;         // 落下の深さ係数
+const FALL_TILT=1.2;         // 倒れる角度(rad)
+const FLOAT_Y=-1.02;         // シスター・ボルダラーが浮く足元の高さ
+const FLOAT_TILT=.45;        // シスター・ボルダラーが浮くときの傾き(rad)
+
+// --- 視界不良 ---
+const VOL_CIRCLE=.53;        // シスター・ボルダラー: 見える楕円の縦の直径(画面の短い辺に対する割合)
+const VOL_ASPECT=1.1;        // シスター・ボルダラー: 楕円の横幅÷縦幅
+const BOLT_BAR=.2;           // ヴォルトマン: 上下それぞれの隠す割合
+const BOLT_SOFT=.2;          // ヴォルトマン: 穴から見える景色のコントラストを均すため、描画後に画面全体へ同色(60,62,66)を薄くかける割合
+
+// --- 演出 ---
+const GAS_TIME=3.5;          // ゴール時の炭酸ガスを噴射する秒数
+
+// ================= 導出値(通常は変更不要) =================
+const H=DECK_HEIGHT,AY=AXIS_HEIGHT,BL=BONE_LENGTH,BR=BONE_RADIUS,PR=PLATFORM_RADIUS;
+const AR=AXIS_SIDE/(2*Math.sin(Math.PI/8));
+let S=1.2,GOAL=5,MAXS=10,zN=-DECK_EDGE_OFFSET,zF=-5.65,AXX=-.3,titleCam=null;   // コースを読み込むたびに更新される値
+const orbHome=(()=>{const[x,y,z]=FAIL_CAM_OFFSET,d=Math.hypot(x,y,z);return{yaw:Math.atan2(x,z),pitch:Math.asin(y/d),dist:d};})();
+const faceAng=k=>(90-45*(k-1))*Math.PI/180;   // 面1=真上(12時)。進行方向(プレイヤー目線)から見て時計回りに面2,3,…,8
+const orbToSlider=d=>(d-ORBIT_MIN)/(ORBIT_MAX-ORBIT_MIN);
+const $=id=>document.getElementById(id);
+
+// ================= シーン =================
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(renderer.domElement);
+const cv=renderer.domElement;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x4fa8ff);
+scene.fog=new THREE.Fog(0x9fd0ff,10,40);
+const cam=new THREE.PerspectiveCamera(FOV_LANDSCAPE,1,.05,70);
+cam.rotation.order='YXZ';
+scene.add(new THREE.AmbientLight(0xffffff,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(3,8,4);scene.add(sun);
+
+// ----- コースの組み立て(コース定義から作る) -----
+const M=c=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide});
+const DIRT=0x9a7650,TW=.2,CR=[[-TW,-TW],[TW,-TW],[TW,TW],[-TW,TW]],BY=AY-.6;
+const waterMat=new THREE.MeshLambertMaterial({color:0x7a6238});
+const platformGeo=new THREE.CylinderGeometry(PR,PR,3.2,24),capGeo=new THREE.CylinderGeometry(PR,PR,.8,24);
+const trussMat=M(0x8c939b),startMat=M(0x8c939b),motorMat=M(0x474d55),bearMat=M(0x474d55);
+const coverMat=M(COUPLING_COLOR),wireMats=WIRE_COLORS.map(c=>M(c));
+const fadeMats=[startMat,motorMat];
+fadeMats.forEach(m=>m.transparent=true);
+function fadeStart(on){fadeMats.forEach(m=>{m.opacity=on?TRUSS_FADE_OPACITY:1;m.depthWrite=!on;});}   // 失敗時: スタート側トラスとモーターだけ
+const sideFadeMats=[startMat,trussMat,motorMat,bearMat];   // 横視点: 横からの視界を遮るもの全部(トラスすべて・モーター・軸受け)。startMat=スタート側トラスと上部構造 / trussMat=ゴール側トラス
+function sideFade(on){sideFadeMats.forEach(m=>{m.transparent=on||fadeMats.includes(m);m.opacity=on?TRUSS_FADE_OPACITY:1;m.depthWrite=!on;m.needsUpdate=true;});}   // 横視点のプレイ中・ゴール時だけON(失敗画面・タイトルでは戻す)
+const BONE_PRESETS={           // ボーンの配色プリセット(body=本体 / tip=先端)
+  redGrey:{body:0xe02020,tip:0x9a9a9a},     // 赤/グレー(従来の正回転)
+  yellowRed:{body:REVERSE_COLORS.body,tip:REVERSE_COLORS.tip}   // 黄色/赤(従来の逆回転)
+};
+const bonePresetMats={};   // プリセット名 → 材質(使われたときに作る)
+const bonePresetOf=name=>{const pr=BONE_PRESETS[name];if(!pr)return null;return bonePresetMats[name]||(bonePresetMats[name]={body:M(pr.body),tip:M(pr.tip)});};
+// --- デバッグ設定(コードを直接書き換えて切り替える) ---
+const DEBUG_CONTACT_GHOST=false;      // 失敗画面で、ボーン接触時の体の位置とポーズを半透明で描画する(true=ON / false=OFF)
+const DEBUG_FACE_COLOR_ON=false;      // 指定した面のボーンの色を変える(true=ON / false=OFF)
+const DEBUG_FACE_COLORS={1:0x4fc3ff};   // 色を変える面 {面番号(1〜8): 色}。例: {1:0x4fc3ff, 5:0xff44cc}。面1が真上(12時)、進行方向から見て時計回りに番号が増える
+const debugFaceMats={};
+Object.keys(DEBUG_FACE_COLORS).forEach(f=>{const c=DEBUG_FACE_COLORS[f];debugFaceMats[f]={body:M(c),tip:M(c)};});
+const hitMat=new THREE.MeshBasicMaterial({color:0x2f7bff});
+const bones=[],segs=[];
+let cg=null,boneGeo=null,tipGeo=null,boneRoot=0;   // boneRoot=ボーンが生える位置(軸の中心からの距離。軸の外面)
+
+function instPipes(TS,r,mat,parent){   // 線分のリスト[[x0,y0,z0,x1,y1,z1],...]をパイプとして1回の描画でまとめて作る
+  const o=new THREE.Object3D(),u=new THREE.Vector3(0,1,0),d=new THREE.Vector3();
+  const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(r,r,1,5),mat,TS.length);
+  TS.forEach((s,i)=>{d.set(s[3]-s[0],s[4]-s[1],s[5]-s[2]);const L=d.length();o.position.set((s[0]+s[3])/2,(s[1]+s[4])/2,(s[2]+s[5])/2);o.quaternion.setFromUnitVectors(u,d.normalize());o.scale.set(1,L,1);o.updateMatrix();im.setMatrixAt(i,o.matrix);});
+  im.frustumCulled=false;parent.add(im);return im;
+}
+function strut(TS,a,b,w,panel){   // コーナーブロックの中心a→bを結ぶ部材。両端をブロックの面(半分の寸法)まで縮め、ブロックの間を完全なパネルで埋める
+  const ax=[0,1,2].find(i=>Math.abs(a[i]-b[i])>1e-6),sg=Math.sign(b[ax]-a[ax]),h=CORNER_BLOCK/2,a2=[...a],b2=[...b];
+  a2[ax]+=sg*h;b2[ax]-=sg*h;lattice(TS,a2,b2,w,panel);
+}
+function lattice(TS,a,b,w,panel=.55){   // 点a→bを結ぶ角トラス(a,bはx,y,zのうち1つだけ違う)。断面は一辺2w
+  const ax=[0,1,2].find(i=>Math.abs(a[i]-b[i])>1e-6),o=[0,1,2].filter(i=>i!==ax);
+  const n=Math.max(1,Math.round(Math.abs(b[ax]-a[ax])/panel)),p=(b[ax]-a[ax])/n,C=[[-w,-w],[w,-w],[w,w],[-w,w]];
+  const P=(t,k)=>{const v=[a[0],a[1],a[2]];v[ax]=a[ax]+t*p;v[o[0]]+=C[k][0];v[o[1]]+=C[k][1];return v;};
+  for(let k=0;k<4;k++)TS.push([...P(0,k),...P(n,k)]);
+  for(let i=0;i<=n;i++)for(let k=0;k<4;k++){TS.push([...P(i,k),...P(i,(k+1)%4)]);if(i<n)TS.push([...P(i,k),...P(i+1,(k+1)%4)]);}
+}
+function mkTruss(z,mat,parent,tall,lowSide,lowPr){   // 池の端の門型トラス。tall=カップリング/カバーボックスを吊るため、支柱を伸ばして上端にも奥行き方向の梁を付ける。lowSide指定時のみ、下段の梁(モーターなどが乗る奥行き方向の梁)をその断面(外面の1辺)・パイプ半径lowPrにする
+  const TS=[],TL=[],hb=CORNER_BLOCK/2;
+  const hp=(BY+.2)*(tall?PILLAR_EXT_RATIO:1),lw=lowSide?lowSide/2-lowPr:TW,topY=hp-TW;   // 支柱の高さ(カップリング/カバーボックスのコースは1.5倍に伸ばす) / 上端の梁の中心の高さ
+  const cb=(x,y)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(CORNER_BLOCK,CORNER_BLOCK,CORNER_BLOCK),mat);m.position.set(x,y,z);parent.add(m);};   // コーナーブロック
+  [-TRUSS_X,TRUSS_X].forEach(cx=>{
+    lattice(TS,[cx,0,z],[cx,BY-hb,z],TW);   // 支柱: 地面から、下段の梁のコーナーブロックの下面まで
+    if(tall)strut(TS,[cx,BY,z],[cx,topY,z],TW);   // 支柱: 下段のブロックの上面から、上端のブロックの下面まで
+    cb(cx,BY);if(tall)cb(cx,topY);
+  });
+  strut(lowSide?TL:TS,[-TRUSS_X,BY,z],[TRUSS_X,BY,z],lw);   // 下段の梁: 左右のブロックの間
+  if(tall)strut(TS,[-TRUSS_X,topY,z],[TRUSS_X,topY,z],TW);   // 支柱の上端を囲う、奥行き方向のトラス
+  if(TL.length)instPipes(TL,lowPr,mat,parent);
+  return instPipes(TS,.03,mat,parent);
+}
+const AXIS_SPIRAL_LINES=6;      // らせん(黒い線)の本数: 軸の区間の長さ方向に1本の線をたどったとき、どの回転角でも常にこの本数の黒い線と交わる(2本1組の二重線なので偶数にする)
+const AXIS_SPIRAL_LINE_PX=9;    // 黒い線の太さ(テクスチャ256pxあたりのpx。大きいほど太い)
+function axisTex(len){   // Season33のらせん。向きは従来と逆(左右反転)
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#b01419';g.fillRect(0,0,256,256);g.strokeStyle='#000';g.lineWidth=AXIS_SPIRAL_LINE_PX;
+  for(const o of[-256,0,256])for(const d of[0,34]){g.beginPath();g.moveTo(o+d+256,0);g.lineTo(o+d,256);g.stroke();}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,AXIS_SPIRAL_LINES/2);return t;   // 1タイルに黒い線が2本 → 区間の長さにタイルをLINES/2枚並べる
+}
+
+function axisMesh(style,lo,hi,dir,spiral,idx){   // 区間(z=hi〜lo)の回転軸
+  const len=hi-lo,zc=(hi+lo)/2,g=new THREE.Group();g.position.z=zc;
+  if(style==='wire'){
+    const V=[...Array(8)].map((_,k)=>{const f=Math.PI/8+k*Math.PI/4;return[AR*Math.cos(f),AR*Math.sin(f)];}),TS=[],h=len/2;
+    V.forEach(([x,y])=>TS.push([x,y,-h,x,y,h]));
+    for(let k=0;;k++){   // 回転方向のパイプ(リング)は、ボーン中心と同じ位置・間隔(足場の半ピッチごと)
+      const z=-k*S/2;if(z<lo-1e-6)break;if(z>hi+1e-6)continue;
+      for(let j=0;j<8;j++){const[a,b]=V[j],[c,d]=V[(j+1)%8];TS.push([a,b,z-zc,c,d,z-zc]);}
+    }
+    if(WIRE_ENDPLATE){   // 区間の両端面に、厚み3cmの8角形の板を貼る(軸と同じ頂点・区間の色。端面のすぐ内側に置き、カップリングの箱の面とのちらつきを避ける)
+      const pg=new THREE.CylinderGeometry(AR,AR,WIRE_ENDPLATE_THICK,8,1,false,Math.PI/8).rotateX(Math.PI/2);   // 厚み付きの8角形の板(頂点は軸の8角形と同じ向き)
+      [-1,1].forEach(k=>{const m=new THREE.Mesh(pg,wireMats[idx%wireMats.length]);m.position.z=k*(h-WIRE_ENDPLATE_INSET-WIRE_ENDPLATE_THICK/2);g.add(m);});   // 板の外面が端面のすぐ内側に来るよう、厚みは内側へ
+    }
+    instPipes(TS,WIRE_PIPE_RADIUS,wireMats[idx%wireMats.length],g);
+  }else{
+    const geo=new THREE.CylinderGeometry(AR,AR,len,8).rotateX(Math.PI/2);
+    if(spiral){const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:axisTex(len)}));m.rotation.z=Math.PI/8;g.add(m);}
+    else{const f=geo.toNonIndexed();f.computeVertexNormals();const m=new THREE.Mesh(f,M(dir>0?0xb01419:REVERSE_COLORS.body));m.rotation.z=Math.PI/8;g.add(m);}
+  }
+  return g;
+}
+const segAngle=sg=>sg.w*T+sg.dir*PH+sg.phase;   // 面1が12時の位置を基準(角度0)に、初期回転角PH(乱数)を回転方向の符号つきで加え、時間でw*T回る。正回転=+PH / 逆回転=−PH(同値異符号)
+
+function clearCourse(){
+  if(!cg)return;
+  scene.remove(cg);
+  cg.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose();});
+  bones.length=0;segs.length=0;cg=null;
+}
+function loadCourse(idx,def){   // def=作成コース(合言葉から復号した定義)を渡すと、idxに関係なく05以降と同じ台の見た目で作る
+  clearCourse();
+  const d={...COURSE_DEFAULTS,...(def||COURSE_DEFS[idx])};
+  S=d.spacing;GOAL=d.platforms+1;MAXS=GOAL*2;AXX=d.axisX;zN=-DECK_EDGE_OFFSET;zF=-GOAL*S+DECK_EDGE_OFFSET;
+  const goalEnd=zF-GOAL_DECK_LEN;
+  const dhw=!def&&idx<NARROW_DECK_COURSES?DECK_HALF_WIDTH_NARROW:DECK_HALF_WIDTH;   // このコースの台の半幅
+  TRUSS_X=dhw+.2+.03;   // 塔の内側の面どうしの距離=台の幅(塔の半幅=中心線.2+パイプ半径.03)
+  const cps=(d.couplings||[]).map(c=>{const cover=c.cover!==false,body=c.coupling!==false||!cover;return{z:-c.at*S,cover,body,len:cover?COUPLING_COVER.len:COUPLING_BODY.len,h:cover?COUPLING_COVER.h:COUPLING_BODY.h};}).sort((a,b)=>b.z-a.z);
+  cg=new THREE.Group();scene.add(cg);
+  const put=(m,x,y,z)=>{m.position.set(x,y,z);cg.add(m);return m;};
+  const box=(x0,x1,z0,z1,c,y0=-3,y1=0)=>put(new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),M(c)),(x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  // 地面・池
+  box(-40,40,zN,30,DIRT);box(-40,40,Math.min(-60,goalEnd-20),zF,DIRT);
+  box(-40,-POND_HALF_WIDTH,zF,zN,DIRT);box(POND_HALF_WIDTH,40,zF,zN,DIRT);
+  put(new THREE.Mesh(new THREE.PlaneGeometry(2*POND_HALF_WIDTH,zN-zF).rotateX(-Math.PI/2),waterMat),0,-.3,(zN+zF)/2);
+  // スタート・ゴール台とカーペット
+  const edgeC=def||idx>=1?CARPET_BLUE:0x111111;   // コース02以降: カーペットの黒い縁を青に
+  const stripes=add=>{const rh=CARPET_RED_WIDTH/2,ew=dhw-rh;add(CARPET_RED_WIDTH,0,0xc4161c);add(ew,-(rh+ew/2),edgeC);add(ew,rh+ew/2,edgeC);};   // 中央の赤(幅1.4m)の両側を、台の端まで黒/青で覆う
+  const carpet=(z0,z1)=>stripes((w,x,c)=>put(new THREE.Mesh(new THREE.BoxGeometry(w,.03,z1-z0),M(c)),x,H+.015,(z0+z1)/2));
+  const vcarpet=(zf,dir)=>{const y0=-.3,y1=H+.03;stripes((w,x,c)=>put(new THREE.Mesh(new THREE.BoxGeometry(w,y1-y0,.03),M(c)),x,(y0+y1)/2,zf+dir*.015));};
+  carpet(goalEnd,zF);carpet(zN,START_DECK_END);vcarpet(zN,-1);vcarpet(zF,1);
+  box(-dhw,dhw,zN,START_DECK_END,0x141414,0,H);box(-dhw,dhw,goalEnd,zF,0x141414,0,H);
+  const sideC=!def&&idx<4?DECK_SIDE_GREY:CARPET_BLUE;   // 台の左右の側面(奥行き方向と垂直な面): コース01〜04=灰色 / 05以降=青
+  [[zN,START_DECK_END],[goalEnd,zF]].forEach(([z0,z1])=>[-1,1].forEach(k=>put(new THREE.Mesh(new THREE.BoxGeometry(.03,H,z1-z0),M(sideC)),k*(dhw+.015),H/2,(z0+z1)/2)));
+  // 足場
+    // トラス・モーター・軸受け(カップリングがあるコースは上空へ延伸)
+  const tall=cps.length>0;
+  const zG=-MAXS*S/2;   // ゴール側のトラス・軸受けの進行方向の位置=操作キャラの最後の歩数の真上
+  mkTruss(START_EQUIP_Z,startMat,cg,tall,LOW_BEAM_SIDE,LOW_BEAM_PIPE_R);mkTruss(zG,trussMat,cg,tall,LOW_BEAM_SIDE,LOW_BEAM_PIPE_R);
+  const cub=(w,h,l,x,y,z,mat)=>put(new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat),x,y,z);
+  const eF=START_EQUIP_Z-LOW_BEAM_SIDE/2;   // 下段の梁の障害物側(-z)の端面。モーターの障害物側の端面をここにそろえる(回転軸との間にできるすきまはそのまま)
+  const eL=LOW_BEAM_SIDE;   // モーターの進行方向の長さ=梁の幅(スタート側へ張り出さない)
+  cub(.9,.8,eL,AXX,AY,START_EQUIP_Z,motorMat);cub(.7,.8,eL,AXX,AY,zG,bearMat);
+  // ボーンが生える位置=軸(ワイヤーフレームはパイプの外面)の外面
+  boneRoot=AR*Math.cos(Math.PI/8)+(d.axisStyle==='wire'?WIRE_PIPE_RADIUS:0);
+  const bodyLen=BL-BONE_TIP_LENGTH-boneRoot;
+  boneGeo=new THREE.CylinderGeometry(BR,BR,bodyLen,12).translate(0,boneRoot+bodyLen/2,0);
+  tipGeo=new THREE.CylinderGeometry(BR,BR,BONE_TIP_LENGTH,12).translate(0,BL-BONE_TIP_LENGTH/2,0);
+  // 回転軸(区間ごと)・ボーン
+  const bounds=[eF-AXIS_END_GAP];
+  cps.forEach(c=>bounds.push(c.z+c.len/2,c.z-c.len/2));bounds.push(zG+eL/2+AXIS_END_GAP);
+  if(d.segments.length!==cps.length+1)console.warn(d.name+': segmentsの数はcouplingsの数+1にしてください');
+  d.segments.forEach((sd,i)=>{
+    const hi=bounds[2*i],lo=bounds[2*i+1],dir=sd.dir||1,pivot=new THREE.Object3D();
+    pivot.position.set(AXX,AY,0);cg.add(pivot);
+    const seg={dir,w:dir*2*Math.PI/(sd.period||d.period),phase:(sd.phase||0)*Math.PI/180,pivot};segs.push(seg);
+    pivot.add(axisMesh(d.axisStyle,lo,hi,dir,d.axisSpiral,i));
+    const segPreset=sd.boneColors||(dir>0?'redGrey':'yellowRed');   // この区間のボーンの配色。指定がなければ従来どおり(正回転=redGrey / 逆回転=yellowRed)
+    if(!BONE_PRESETS[segPreset])console.warn(d.name+': 未定義のボーンの配色です: '+segPreset);
+    sd.rows.forEach(([pi,faces,rowPreset])=>{   // 行ごとに [足場番号,[面…],'配色'] と3番目で配色を指定すると、その行だけ配色を変えられる
+      const mats=bonePresetOf(rowPreset||segPreset)||bonePresetOf(dir>0?'redGrey':'yellowRed');
+      const z=-pi*S;if(z>hi+.15||z<lo-.15)console.warn(d.name+': 区間の範囲外(カップリングの隙間など)にボーン列があります: 足場番号 '+pi);
+      faces.forEach(f=>{const bm=DEBUG_FACE_COLOR_ON&&debugFaceMats[f]?debugFaceMats[f]:mats,a=faceAng(f),b=new THREE.Mesh(boneGeo,bm.body);b.add(new THREE.Mesh(tipGeo,bm.tip));b.position.z=z;b.rotation.z=a-Math.PI/2;pivot.add(b);bones.push({a,z,m:b,seg,mats:bm});});
+    });
+  });
+  // 足場: 色は足場の番号で指定する(d.platformColors=プリセット名の配列。軸の回転方向とは無関係)
+  const pmCache={};
+  for(let i=1;i<=d.platforms;i++){
+    const nm=d.platformColors[Math.min(i,d.platformColors.length)-1],pr=PLATFORM_PRESETS[nm]||PLATFORM_PRESETS.redGrey;
+    const pm=pmCache[nm]||(pmCache[nm]={body:M(pr.body),cap:M(pr.cap)});
+    put(new THREE.Mesh(platformGeo,pm.body),0,-1.4,-i*S);put(new THREE.Mesh(capGeo,pm.cap),0,H-.4,-i*S);
+  }
+  // カップリング(黒の箱)とカバーボックス(黒の箱)、それを吊る上空のトラス
+  cps.forEach(c=>{
+    if(c.body)put(new THREE.Mesh(new THREE.BoxGeometry(COUPLING_BODY.w,COUPLING_BODY.h,COUPLING_BODY.len),coverMat),AXX,AY,c.z);
+    if(c.cover)put(new THREE.Mesh(new THREE.BoxGeometry(COUPLING_COVER.w,COUPLING_COVER.h,COUPLING_COVER.len),coverMat),AXX,AY,c.z);
+  });
+  if(tall){   // カップリング/カバーボックスを使うコースの上部構造(トラスはコーナーブロックの間を、完全なパネルで組む)
+    const TS=[],hp=(BY+.2)*PILLAR_EXT_RATIO,frameY=hp-TW;   // 伸ばした支柱の上端(梁の中心の高さ=frameY)
+    const cb=(x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(CORNER_BLOCK,CORNER_BLOCK,CORNER_BLOCK),startMat);m.position.set(x,y,z);cg.add(m);};   // コーナーブロック(トラス同士の交差)
+    const nodes=[START_EQUIP_Z,...cps.filter(c=>c.cover||c.body).map(c=>c.z),zG];   // 進行方向のトラスが通るブロックの位置(スタート側→カップリング/カバーボックス→ゴール側)
+    [-1,1].forEach(sx=>{for(let i=0;i<nodes.length-1;i++)strut(TS,[sx*TRUSS_X,frameY,nodes[i]],[sx*TRUSS_X,frameY,nodes[i+1]],TW);});   // 進行方向に伸びるトラス(スタート側・ゴール側の奥行き方向のトラスと合わせて、支柱の上端を4本で囲う)
+    cps.forEach(c=>{
+      if(c.cover){   // カバーボックス採用: 囲いのトラスの間に奥行き方向のトラスを通し、そこから通常のトラスで吊る
+        strut(TS,[-TRUSS_X,frameY,c.z],[AXX,frameY,c.z],TW);strut(TS,[AXX,frameY,c.z],[TRUSS_X,frameY,c.z],TW);   // 奥行き方向のトラスは、懸垂トラスとの連結部のブロックで分ける
+        lattice(TS,[AXX,frameY-CORNER_BLOCK/2,c.z],[AXX,AY+COUPLING_COVER.h/2,c.z],TW);   // 懸垂トラス: 連結部のブロックの下面から、カバーボックスの上面まで
+        [-TRUSS_X,AXX,TRUSS_X].forEach(x=>cb(x,frameY,c.z));
+      }else if(c.body){   // カップリング採用: その位置で囲いのトラスから、ボーンが12時に来た高さ+0.3mまで上へ伸ばし、そこに奥行き方向のトラスを通して、細いトラスで吊る
+        const topY=AY+BL+COUPLING_TRUSS_CLEARANCE;
+        [-1,1].forEach(sx=>strut(TS,[sx*TRUSS_X,frameY,c.z],[sx*TRUSS_X,topY,c.z],TW));
+        strut(TS,[-TRUSS_X,topY,c.z],[AXX,topY,c.z],TW);strut(TS,[AXX,topY,c.z],[TRUSS_X,topY,c.z],TW);   // 奥行き方向のトラスは、懸垂トラスとの連結部のブロックで分ける
+        lattice(TS,[AXX,topY-CORNER_BLOCK/2,c.z],[AXX,AY+COUPLING_BODY.h/2,c.z],HANGER_W);   // 懸垂トラス(細い): 連結部のブロックの下面から、カップリングの上面まで
+        [-TRUSS_X,TRUSS_X].forEach(x=>{cb(x,frameY,c.z);cb(x,topY,c.z);});cb(AXX,topY,c.z);
+      }
+    });
+    instPipes(TS,.03,startMat,cg);
+  }
+  // タイトル背景のカメラ(コースの真横)
+  const span=START_DECK_END-goalEnd,zc=(START_DECK_END+goalEnd)/2;
+  titleCam={pos:[Math.max(TITLE_CAM_MIN_DIST,span*TITLE_CAM_SCALE),H+2.6,zc],target:[0,H+1.8,zc]};
+}
+function resetBones(){bones.forEach(b=>{b.m.material=b.mats.body;b.m.children[0].material=b.mats.tip;b.m.visible=true;});}
+
+// ----- 次の足場カーソル -----
+const cone=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,16).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:0xffe14d}));
+const dot1=new THREE.Mesh(cone.geometry,new THREE.MeshBasicMaterial({color:0x2ee06a}));
+scene.add(cone,dot1);
+
+// ----- 失敗時の接触表示 -----
+const marker=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));
+marker.renderOrder=30;marker.visible=false;scene.add(marker);
+const arrow=new THREE.Group(),arrowMat=new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false});
+[new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.5,8).translate(0,.25,0),arrowMat),new THREE.Mesh(new THREE.ConeGeometry(.07,.16,12).translate(0,.58,0),arrowMat)].forEach(m=>{m.renderOrder=30;arrow.add(m);});
+arrow.visible=false;scene.add(arrow);
+
+// ----- 操作キャラ(失敗画面・薄い表示) -----
+const avatar=new THREE.Group();avatar.visible=false;scene.add(avatar);
+const pose={a:0,hy:BODIES.normal.hip};   // a=脚を前後に開く水平距離(片脚) hy=腰の高さ
+const avatarParts={torso:null,legs:[]};
+const contactGhost=new THREE.Group();contactGhost.visible=false;scene.add(contactGhost);   // 失敗画面: ボーン接触時の体の位置とポーズ
+const CONTACT_GHOST_OPACITY=.5;   // その不透明度
+function clearContactGhost(){contactGhost.traverse(o=>{if(o.material)o.material.dispose();});contactGhost.clear();contactGhost.visible=false;}
+function showContactGhost(){   // 現在のavatar(接触時の位置・ポーズ)を複製して固定表示する
+  clearContactGhost();if(!DEBUG_CONTACT_GHOST)return;
+  const c=avatar.clone(true);
+  c.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=CONTACT_GHOST_OPACITY;o.material.depthWrite=false;}});
+  c.position.set(0,0,0);c.rotation.set(0,0,0);contactGhost.add(c);contactGhost.position.copy(avatar.position);   // 複製の位置は0に戻す(avatar自身の位置が二重に加わるのを防ぐ)
+  contactGhost.rotation.set(0,0,0);contactGhost.visible=true;
+}
+function buildAvatarBody(){
+  avatar.clear();avatarParts.legs=[];
+  const TH=.21,Lg=bd.hip,BLK=M(0x111111),SKIN=M(0xa8672f),GRY=M(0x8c8f94);
+  const torso=new THREE.Group();avatar.add(torso);avatarParts.torso=torso;
+  const box=(w,h,x,y,m)=>{torso.add(new THREE.Mesh(new THREE.BoxGeometry(w,h,TH).translate(x,y,0),m));};
+  const loft=(seg,m,dw=0)=>{for(const[a,wa,b,wb]of seg){const n=Math.max(1,Math.round((b-a)/.05));
+    for(let i=0;i<n;i++){const y0=a+(b-a)*i/n,y1=a+(b-a)*(i+1)/n;box(wa+(wb-wa)*(i+.5)/n-dw,y1-y0,0,(y0+y1)/2,m);}}};
+  const leg=(xl,parts)=>{const p=new THREE.Group();p.position.x=xl;let y=0;
+    parts.forEach(([len,r,m])=>{p.add(new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12).translate(0,y-len/2,0),m));y-=len;});
+    avatar.add(p);avatarParts.legs.push(p);return p;};
+  if(mode==='vol'){
+    [-LEG_X,LEG_X].forEach(x=>leg(x,[[Lg,LEG_RADIUS,BLK]]));
+    box(.6,.97,0,1.255,GRY);return;
+  }
+  if(mode==='bolt'){
+    const m=M(0x0b0b0b);
+    const sh=new THREE.Shape();[[.05,.5],[.2,.5],[.06,.08],[.2,.08],[-.1,-.5],[-.02,-.04],[-.16,-.04]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));
+    const g=new THREE.ShapeGeometry(sh),Y=new THREE.MeshBasicMaterial({color:0xffd400,side:THREE.DoubleSide});
+    [-LEG_X,LEG_X].forEach(x=>{const p=leg(x,[[Lg,.09,m]]);const o=new THREE.Mesh(g,Y);o.scale.set(.4,.4,1);o.position.set(0,-.3,.094);p.add(o);});
+    box(.33,.14,0,.77,m);loft(bd.seg.slice(1,3),m);box(.16,.2,0,1.64,m);
+    const bolt=(x,y,k,f)=>{const o=new THREE.Mesh(g,Y);o.scale.set(k,k,1);o.position.set(x,y,f*(TH/2+.004));if(f<0)o.rotation.y=Math.PI;torso.add(o);};
+    bolt(0,1.15,.7,1);bolt(0,1.15,.7,-1);return;
+  }
+  [-LEG_X,LEG_X].forEach(x=>leg(x,[[.35,.095,BLK],[Lg-.35,.08,SKIN]]));   // 黒の半ズボン+日焼けした脚
+  box(.33,.14,0,.77,BLK);
+  loft([[.77,.33,1.155,.26],[1.155,.26,1.54,.40]],BLK,.10);             // 黒のタンクトップ(腕の分だけ細く)
+  [-1,1].forEach(k=>box(.05,.68,k*.175,1.18,SKIN));
+  box(.16,.2,0,1.64,SKIN);
+}
+function poseAvatar(){   // 脚の開きと体の沈みを姿勢に合わせる(左脚=前 / 右脚=後ろ。同じ角度)
+  if(!avatarParts.torso)return;
+  const Lg=bd.hip,phi=Math.asin(Math.min(pose.a/Lg,1));
+  avatarParts.torso.position.y=pose.hy-Lg;
+  avatarParts.legs.forEach((p,i)=>{p.position.y=pose.hy;p.rotation.x=i===0?phi:-phi;});
+}
+function buildAvatar(ghost){
+  buildAvatarBody();
+  if(ghost)avatar.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=GHOST_OPACITY[mode];o.material.depthWrite=false;}});
+}
+
+// ================= 状態 =================
+let xText='',state='title',T=0,time=0,s=0,anim=null,queued=0,paused=false,previewOn=false,pvPaused=false,pvYaw=0,pvPitch=0,pvD=10,pvMax=15,pz=0,hop=0,PH=Math.random()*Math.PI*2;
+let sideOn=false,sideAng=0,sideD=SIDE_DIST_DEFAULT,sideAvOn=false;   // 横視点: ON/OFF(タイトルのチェック) / 周回角度(rad。真横=0) / カメラ距離 / 実体のキャラを作ってあるか
+const sideActive=()=>sideOn&&!previewOn&&(state==='play'||state==='clear');   // 横視点で映しているとき(プレイ中・ゴール時)
+const sideToSlider=d=>(d-SIDE_DIST_MIN)/(SIDE_DIST_MAX-SIDE_DIST_MIN);
+let courseIdx=0,mode='normal',bd=BODIES.normal,failPush=1,customDef=null;   // customDef=作成コースをプレイ中のときの定義(通常はnull)
+const curDef=()=>customDef||COURSE_DEFS[courseIdx];   // いま選んでいるコースの定義
+function loadCustomCourse(def){customDef=def;loadCourse(-1,def);}
+let camYaw=CAM_DEFAULT_YAW,camPitch=CAM_DEFAULT_PITCH,camBack=0,playBack=0;
+let orbYaw=0,orbPitch=0,orbD=0,zoomT=0,fallT=0,endAt=0,meshOn='',ghostOn=false,drag=null,lastTap=0,sbDrag=false;
+const orbT=new THREE.Vector3(),camFrom=new THREE.Vector3(),lookFrom=new THREE.Vector3(),lookTmp=new THREE.Vector3(),endPos=new THREE.Vector3();
+const ov=$('ov');
+
+function setPose(p){   // 位置p(半歩単位)の脚の開き。偶数=両脚そろう / 奇数=足場をまたいで前後に開く
+  const Lg=bd.hip,a=Math.min(S/2*(1-Math.abs(1-p%2)),.97*Lg);
+  pose.a=a;pose.hy=Math.sqrt(Lg*Lg-a*a);hop=pose.hy-Lg;   // 体の沈み = 脚の長さ − √(脚の長さ² − 開く幅²)
+}
+function setBtns(end){$('b1').textContent=end?'リトライ':'1歩 ←';$('b1').classList.toggle('retry',end);$('b2').classList.toggle('hide',end);}
+function showOv(t,m){
+  const end=state==='over'||state==='clear';
+  ov.classList.toggle('ghost',state==='over');ov.classList.toggle('end',end);
+  setBtns(end);if(end)endAt=performance.now();
+  $('ot').textContent=t;$('om').textContent=m;$('ovc').classList.add('hide');$('xp').classList.toggle('hide',state!=='clear');$('xn').classList.add('hide');$('xt').classList.add('hide');ov.classList.remove('hide');
+}
+function onHit(h){
+  sideFade(false);fadeStart(true);zoomT=0;fallT=0;camFrom.copy(cam.position);
+  failPush=h?h.push:1;playBack=camBack;orbT.copy(h?h.p:new THREE.Vector3(0,H+2.2,pz-.6));
+  orbYaw=orbHome.yaw;orbPitch=orbHome.pitch;orbD=orbHome.dist;setSlider(orbToSlider(orbD));
+  const d=new THREE.Vector3();cam.getWorldDirection(d);lookFrom.copy(cam.position).addScaledVector(d,6);
+  buildAvatar();poseAvatar();avatar.position.set(0,H,pz);avatar.rotation.set(0,0,0);avatar.visible=true;showContactGhost();
+  bones.forEach(b=>b.m.visible=true);
+  if(h){
+    h.b.m.material=hitMat;marker.position.copy(h.p);marker.visible=true;
+    const ad=FAIL_ARROW_MODE==='motion'&&h.vel?h.vel.clone():h.n.clone().negate();   // 矢印の向き(先端が接触点を指す)
+    arrow.position.copy(h.p).addScaledVector(ad,-.66);arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ad);arrow.visible=true;
+  }
+}
+function start(){graceMap.clear();
+  bd=BODIES[mode];PH=Math.random()*Math.PI*2;gas.length=0;gasT=0;fadeStart(false);sideFade(sideOn);sideAvOn=false;setBtns(false);
+  avatar.visible=marker.visible=arrow.visible=false;avatar.rotation.z=0;clearContactGhost();resetBones();
+  cam.rotation.set(CAM_DEFAULT_PITCH,CAM_DEFAULT_YAW,0);
+  state='play';$('tt').classList.add('hide');document.body.classList.remove('title');
+  $('cn').textContent=(curDef().name||'無題')+' ・ '+PLAYERS[mode].name;
+  setSlider(sideActive()?sideToSlider(sideD):playBack/CAM_BACK_MAX);T=0;time=0;s=0;anim=null;queued=0;setPause(false);pz=0;setPose(0);ov.classList.add('hide');
+}
+function toTitle(){
+  state='title';anim=null;queued=0;setPause(false);s=0;pz=0;time=0;setPose(0);PH=Math.random()*Math.PI*2;T=0;
+  fadeStart(false);sideFade(false);avatar.visible=marker.visible=arrow.visible=false;clearContactGhost();resetBones();
+  gas.length=0;gasT=0;setBtns(false);setSlider(camBack/CAM_BACK_MAX);
+  ov.classList.add('hide');buildTitle();$('tt').classList.remove('hide');document.body.classList.add('title');
+  if(playFrom==='edit'){playFrom='title';edEnter(true);}   // 編集画面から試走した場合は、編集画面に戻る
+}
+function lose(h){state='over';queued=0;setPause(false);onHit(h);showOv('落水！',h&&h.front?'ボーンに接触してバランスを崩した':'ボーンに押された');}
+const XP_TEXT=$('xp').textContent;   // クリア画面のXボタンの文字(通常)
+const mkShareUrl=code=>GAME_URL+'/#c='+code;   // 共有用のURL。合言葉を#のあとに入れる(読み取る・開くと、取り込み画面になる)
+function xMakerText(name,player,time,code){   // クリエイトモードのXポスト。合言葉はURLの中に入れる(XはURLを長さに関係なく23文字と数える)。タイムがなければ、クリアの報告ではなく紹介にする
+  return(time?'フィッシュボーンメーカーで作ったコース「'+name+'」を'+player+'が'+time+'秒でクリアした！':'フィッシュボーンメーカーで作ったコース「'+name+'」ができました！')+'\n'+mkShareUrl(code)+'\n#フィッシュボーンメーカー';
+}
+function xOpen(text,onFail){const w=window.open('https://x.com/intent/post?text='+encodeURIComponent(text),'_blank');if(w){w.opener=null;return true;}if(onFail)onFail();return false;}   // Xの投稿画面を開く。開けなければonFail
+// ================= 投稿用の画像(コースの側面図+QRコード) =================
+// 側面図はコースのデータから2D描画する(3D画面の取り込みではない)ので、どの端末でも同じ絵になる。QRコードには「ゲームのURL+#c=合言葉」を入れ、読み取ると合言葉の取り込み画面が開く。
+const GAME_URL='https://fishborn.pages.dev';
+const MK_IMG_W=1200,MK_IMG_H=800,MK_FONT='"Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
+const hexOf=c=>'#'+c.toString(16).padStart(6,'0');
+function mkQrMatrix(text){const q=QR(0,'M');q.addData(text);q.make();return{n:q.getModuleCount(),dark:(r,c)=>q.isDark(r,c)};}   // 誤り訂正はM(約15%)・型番は自動
+function mkRoundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function mkDrawSide(g,x0,y0,w,h,def){   // コースを真横から見た図。スタート台が左、ゴール台が右。ボーンは面1が真上の向きで、上下の高さだけが見える形で描く
+  const SP=COURSE_DEFAULTS.spacing,N=def.platforms,zG=-(N+1)*SP,zF=zG+DECK_EDGE_OFFSET,goalEnd=zF-GOAL_DECK_LEN;
+  const zL=START_DECK_END+.4,zR=goalEnd-.4,yB=-.5,yT=AXIS_HEIGHT+BONE_LENGTH+.4;
+  const sc=Math.min(w/(zL-zR),h/(yT-yB)),ox=x0+(w-(zL-zR)*sc)/2,oy=y0+(h-(yT-yB)*sc)/2;
+  const X=z=>ox+(zL-z)*sc,Y=y=>oy+(yT-y)*sc;
+  const rect=(za,zb,ya,yb,c)=>{g.fillStyle=c;g.fillRect(X(Math.max(za,zb)),Y(Math.max(ya,yb)),Math.abs(X(za)-X(zb)),Math.abs(Y(ya)-Y(yb)));};
+  const zN=-DECK_EDGE_OFFSET,hd=DECK_HEIGHT;
+  rect(zN,zF,0,yB,'#2e78d2');rect(zL,zN,0,yB,'#9a7650');rect(zF,zR,0,yB,'#9a7650');   // 池と、台の下の土
+  rect(START_DECK_END,zN,0,hd,'#141414');rect(zF,goalEnd,0,hd,'#141414');rect(START_DECK_END,zN,hd,hd-.1,'#e02020');rect(zF,goalEnd,hd,hd-.1,'#e02020');   // スタート台・ゴール台
+  for(let i=1;i<=N;i++){const z=-i*SP,pr=PLATFORM_PRESETS[def.platformColors[Math.min(i,def.platformColors.length)-1]]||PLATFORM_PRESETS.redGrey;rect(z+PLATFORM_RADIUS,z-PLATFORM_RADIUS,hd,0,hexOf(pr.body));rect(z+PLATFORM_RADIUS,z-PLATFORM_RADIUS,hd,hd-.14,hexOf(pr.cap));}   // 足場
+  [START_EQUIP_Z,zG].forEach(z=>rect(z+.07,z-.07,yT-.15,0,'rgba(225,230,236,.8)'));   // 両端のトラス(細い柱で表す)
+  rect(0,zG,AXIS_HEIGHT+AXIS_SIDE/2,AXIS_HEIGHT-AXIS_SIDE/2,'#8a9099');   // 軸
+  def.couplings.forEach(c=>{const z=-c.at*SP;rect(z+COUPLING_BODY.len/2,z-COUPLING_BODY.len/2,AXIS_HEIGHT+COUPLING_BODY.h/2,AXIS_HEIGHT-COUPLING_BODY.h/2,'#111');});   // カップリング
+  def.segments.forEach(sg=>{
+    const pr=BONE_PRESETS[sg.boneColors]||BONE_PRESETS.redGrey,body=hexOf(pr.body),tip=hexOf(pr.tip);
+    sg.rows.forEach(([pos,faces])=>{const z=-pos*SP;faces.forEach(f=>{
+      const sn=Math.sin(faceAng(f));
+      if(Math.abs(sn)<.01){g.fillStyle=tip;g.beginPath();g.arc(X(z),Y(AXIS_HEIGHT),BONE_RADIUS*sc,0,Math.PI*2);g.fill();}   // 真横向きのボーンは、先端がこちらを向いて丸く見える
+      else{const yt=AXIS_HEIGHT+BONE_LENGTH*sn;rect(z+BONE_RADIUS,z-BONE_RADIUS,AXIS_HEIGHT,yt,body);rect(z+BONE_RADIUS,z-BONE_RADIUS,yt-Math.sign(sn)*BONE_TIP_LENGTH*Math.abs(sn),yt,tip);}
+    });});
+  });
+}
+function mkDrawSidePanel(g,x,y,w,h,def){   // 空を背景にした、コースの側面図の枠(画像と、取り込み画面で使う)
+  g.save();mkRoundRect(g,x,y,w,h,18);g.clip();
+  const sky=g.createLinearGradient(0,y,0,y+h);sky.addColorStop(0,'#4fa8ff');sky.addColorStop(1,'#bfe3ff');g.fillStyle=sky;g.fillRect(x,y,w,h);
+  mkDrawSide(g,x+12,y+10,w-24,h-20,def);g.restore();
+}
+function mkImgDraw(g,W,Ht,s,meta){   // 1200×800の画像1枚: 見出し・側面図・QRコード・合言葉
+  const def=edRender(s.ed),M=32;
+  const bg=g.createLinearGradient(0,0,0,Ht);bg.addColorStop(0,'#3a060a');bg.addColorStop(1,'#8b1017');g.fillStyle=bg;g.fillRect(0,0,W,Ht);
+  g.textBaseline='alphabetic';g.textAlign='left';
+  g.fillStyle='#ff8a8f';g.font='bold 22px '+MK_FONT;g.fillText('FISHBONE MAKER',M,56);
+  g.fillStyle='#ffffff';g.font='italic 900 54px '+MK_FONT;g.fillText(meta.name||'無題',M,112);
+  g.textAlign='right';g.fillStyle='#ffe14d';g.font='bold 34px '+MK_FONT;g.fillText(meta.time?meta.player+'  '+meta.time+' 秒  CLEAR':'CLEAR',W-M,112);g.textAlign='left';
+  mkDrawSidePanel(g,M,130,W-2*M,292,def);
+  const q=mkQrMatrix(mkShareUrl(meta.code)),quiet=4,cell=Math.max(2,Math.floor(340/(q.n+2*quiet))),qs=cell*(q.n+2*quiet),qx=W-M-qs,qy=Ht-M-qs;
+  g.fillStyle='#ffffff';mkRoundRect(g,qx,qy,qs,qs,14);g.fill();g.fillStyle='#000000';
+  for(let r=0;r<q.n;r++)for(let c=0;c<q.n;c++)if(q.dark(r,c))g.fillRect(qx+(c+quiet)*cell,qy+(r+quiet)*cell,cell,cell);
+  g.fillStyle='#ffffff';g.font='bold 30px '+MK_FONT;g.fillText('QRコードを読み取ると、',M,qy+44);g.fillText('このコースを読み込めます',M,qy+84);
+  g.fillStyle='#ffd6d6';g.font='24px '+MK_FONT;g.fillText(meta.url,M,qy+126);
+  g.fillStyle='#ff8a8f';g.font='bold 20px '+MK_FONT;g.fillText('合言葉',M,qy+172);
+  const mono='ui-monospace,Menlo,Consolas,monospace';g.font='22px '+mono;g.fillStyle='#ffffff';
+  const cw=g.measureText('M').width||13,per=Math.max(10,Math.floor((qx-M-28)/cw));
+  for(let i=0,y=qy+204;i<meta.code.length&&y<Ht-M;i+=per,y+=30)g.fillText(meta.code.slice(i,i+per),M,y);
+}
+const mkImgCache={key:'',p:null,blob:null};
+const mkImgMeta=s=>({name:mkName(s),player:(PLAYERS[s.pl]||PLAYERS.normal).name,time:s.tm||'',code:s.clr,url:GAME_URL});
+const mkImgKey=s=>{const m=mkImgMeta(s);return[m.name,m.player,m.time,m.code].join('|');};
+const mkImgName=s=>'fishbone-maker-'+mkName(s)+'.png';
+function mkImageBlob(s,meta){return new Promise(res=>{try{const c=document.createElement('canvas');c.width=MK_IMG_W;c.height=MK_IMG_H;mkImgDraw(c.getContext('2d'),MK_IMG_W,MK_IMG_H,s,meta);c.toBlob(b=>res(b),'image/png');}catch(_){res(null);}});}
+function mkImgPrep(s){   // 画像を先に作っておく(共有画面は、押した直後でないと開けない端末があるため)。同じ内容なら作り直さない
+  const key=mkImgKey(s);if(mkImgCache.key===key&&mkImgCache.p)return mkImgCache.p;
+  mkImgCache.key=key;mkImgCache.blob=null;
+  mkImgCache.p=mkImageBlob(s,mkImgMeta(s)).then(b=>{if(mkImgCache.key===key)mkImgCache.blob=b;return b;});return mkImgCache.p;
+}
+function mkDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+async function xPostWithImage(text,s){   // 画像つきで投稿する。スマホは共有画面(画像+文章)、パソコンは投稿画面を開いて、画像をクリップボードへ(できなければ保存)。結果の文を返す
+  const canFiles=(()=>{try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File([new Blob(['x'])],'a.png',{type:'image/png'})]}));}catch(_){return false;}})();
+  if(canFiles){
+    const blob=mkImgCache.key===mkImgKey(s)&&mkImgCache.blob?mkImgCache.blob:await mkImgPrep(s);
+    if(blob){
+      try{await navigator.share({text,files:[new File([blob],mkImgName(s),{type:'image/png'})]});return '共有しました';}
+      catch(e){if(e&&e.name==='AbortError')return '共有を取り消しました';}   // それ以外の失敗は、次の方法にする
+    }
+  }
+  const opened=xOpen(text),pb=mkImgPrep(s),head=opened?'':'投稿画面を開けませんでした。';
+  if(!opened)await copyText(text);
+  if(navigator.clipboard&&window.ClipboardItem){
+    try{await navigator.clipboard.write([new ClipboardItem({'image/png':pb.then(b=>{if(!b)throw new Error('画像なし');return b;})})]);return head+'画像をコピーしました。'+(opened?'投稿画面に貼り付けてください':'Xの投稿画面に貼り付けてください(投稿文もコピーしました)');}catch(_){}
+  }
+  const blob=await pb;
+  if(blob){mkDownload(blob,mkImgName(s));return head+'画像を保存しました。'+(opened?'投稿画面':'Xの投稿画面')+'で添付してください';}
+  return head+'画像は作れませんでした。'+(opened?'文章だけの投稿画面を開きました':'投稿文をコピーしたので、Xに貼り付けてください');
+}
+function win(){
+  state='clear';gasStart();const t=time.toFixed(3);
+  if(playSlot>=0){   // クリエイトモードのテストプレイ: クリアしたら(コースの内容が変わっていなければ)合言葉を発行する
+    const sl=mk.slots[playSlot];if(sl&&playCode&&mkSlotCode(sl)===playCode){sl.clr=playCode;sl.by='clear';sl.tm=t;sl.pl=mode;mkSave();}   // クリアした証として、合言葉・タイム・プレイヤーを残す
+    xText=xMakerText(curDef().name||'無題',PLAYERS[mode].name,t,playCode);
+    showOv('クリア！','ゴールタイム：'+t+' 秒\n合言葉を発行しました');$('ovcode').textContent=playCode;$('ovc').classList.remove('hide');
+    $('xp').textContent=sl&&mkCodeOk(sl)?XP_TEXT+'(画像つき)':XP_TEXT;   // 画像(側面図+QRコード)つきで投稿できるときは、ボタンにも書く
+  }else{
+    xText=PLAYERS[mode].name+'が'+curDef().name+'コースを'+t+'秒でクリアした！\n'+GAME_URL+'\n#フィッシュボーンゲーム';
+    showOv('クリア！','ゴールタイム：'+t+' 秒');$('xp').textContent=XP_TEXT;
+  }
+}
+function go(n){
+  if(state!=='play'||paused)return;   // 一時停止中は操作を受け付けない
+  if(anim){if(!queued||QUEUE_OVERWRITE)queued=n;return;}   // 移動中に押されたボタンを1回分だけ記憶する
+  const to=Math.min(s+n,MAXS);if(to===s)return;
+  const st=to-s;anim={from:s,to,t:0,d:STEP_TIME*st/(st===2?TWO_STEP_SPEED:1)};
+}
+function setPause(v){paused=v&&state==='play';$('pause').textContent=paused?'再開':'一時停止';}
+
+// ================= 入力 =================
+const press=(id,n)=>$(id).addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(state==='over'||state==='clear'){if(n===1&&performance.now()-endAt>RETRY_GUARD_MS)start();return;}
+  go(n);
+});
+press('b1',1);press('b2',2);
+const XN_TEXT=$('xn').textContent;
+$('xp').addEventListener('click',async()=>{
+  const ps=playSlot>=0?mk.slots[playSlot]:null;
+  if(ps&&mkCodeOk(ps)){   // クリエイトモードのクリア: 画像(側面図+QRコード)つきで投稿する
+    $('xn').textContent='画像を作っています…';$('xn').classList.remove('hide');
+    $('xn').textContent=await xPostWithImage(xText,ps);return;
+  }
+  $('xn').textContent=XN_TEXT;
+  xOpen(xText,()=>{const ta=$('xt');ta.value=xText;$('xn').classList.remove('hide');ta.classList.remove('hide');ta.focus();ta.select();try{navigator.clipboard.writeText(xText);}catch(_){}});
+});
+addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(state!=='edit'&&e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;   // 入力欄の操作では、ゲームのキー操作をしない
+  if(state==='edit'){edKey(e);return;}
+  if(previewOn){if(e.key==='Escape')setPreview(false);else if(e.key==='p'||e.key==='P')setPvPause(!pvPaused);return;}
+  if(e.key==='Escape'&&state!=='title'){toTitle();return;}
+  if((e.key==='p'||e.key==='P')&&state==='play'){setPause(!paused);return;}
+  if(state==='over'||state==='clear'){
+    if(['ArrowLeft','ArrowRight','1','2','Enter',' '].includes(e.key)&&performance.now()-endAt>RETRY_GUARD_MS)start();
+    return;
+  }
+  if(e.key==='ArrowLeft'||e.key==='1')go(1);
+  else if(e.key==='ArrowRight'||e.key==='2')go(2);
+  else if((e.key==='Enter'||e.key===' ')&&state!=='play')(state==='title'?titleStart:start)();
+});
+cv.addEventListener('pointerdown',e=>{
+  if(state==='edit'){if(drag)return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0};return;}   // 編集: 1本指のドラッグでカーソルの列を中心に回転 / タップでボーンを置く・外す
+  if(previewOn){if(drag)return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0};return;}   // プレビュー: 1本指のドラッグで回転(ピンチは使わない)
+  if(state!=='play'&&state!=='over'&&!sideActive())return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);
+  if(state==='edit'){edYaw-=dx*ORBIT_SENS;edPitch=Math.max(-.15,Math.min(1.45,edPitch+dy*ORBIT_SENS));}
+  else if(previewOn){pvYaw-=dx*ORBIT_SENS;pvPitch=Math.max(-.15,Math.min(1.45,pvPitch+dy*ORBIT_SENS));}   // プレビュー: コースを中心に回転
+  else if(state==='over'){orbYaw-=dx*ORBIT_SENS;orbPitch=Math.max(-.15,Math.min(1.45,orbPitch+dy*ORBIT_SENS));}
+  else if(sideActive())sideAng=Math.max(-SIDE_ANGLE_MAX,Math.min(SIDE_ANGLE_MAX,sideAng+dx*SIDE_ANGLE_SENS));   // 横視点: 左右ドラッグで周回角度だけ変える(視点回転はしない)
+  else{camYaw=Math.max(-1.3,Math.min(1.3,camYaw+dx*LOOK_SENS));camPitch=Math.max(-1.3,Math.min(.6,camPitch+dy*LOOK_SENS));}
+  drag.x=e.clientX;drag.y=e.clientY;
+});
+cv.addEventListener('pointerup',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(drag.m<8&&state==='edit')edPick(e);
+  else if(drag.m<8){
+    const n=performance.now();
+    if(n-lastTap<DOUBLE_TAP_MS){
+      if(previewOn)pvReset();   // プレビュー: ダブルタップで初期の視点に戻す
+      else if(state==='over'){orbYaw=orbHome.yaw;orbPitch=orbHome.pitch;setSlider(orbToSlider(orbHome.dist));}
+      else if(sideActive())sideAng=0;   // 横視点: ダブルタップで真横に戻す
+      else{camYaw=CAM_DEFAULT_YAW;camPitch=CAM_DEFAULT_PITCH;}
+    }
+    lastTap=n;
+  }
+  drag=null;
+});
+cv.addEventListener('pointercancel',e=>{drag=null;});
+cv.addEventListener('wheel',e=>{
+  if(previewOn)setSlider(pvToSlider(pvD*(1+e.deltaY*PV_WHEEL_SENS)));   // プレビュー: ズームイン/アウト
+  else if(state==='over')setSlider(orbToSlider(orbD)+e.deltaY*.0005);
+  else if(state==='edit')setSlider(edToSlider(edD)+e.deltaY*.0005);
+  else if(sideActive())setSlider(sideToSlider(sideD)+e.deltaY*.0005);   // 横視点: カメラ距離
+  else if(state==='play')setSlider(camBack/CAM_BACK_MAX+e.deltaY*.0005);
+  else return;
+  e.preventDefault();
+},{passive:false});
+
+// ================= 当たり判定 =================
+function bodyHW(y){
+  for(const[a,wa,b,wb]of bd.seg){if(y<=b){const k=b>a?Math.max(0,(y-a)/(b-a)):0;return(wa+(wb-wa)*k)/2;}}
+  return bd.seg[bd.seg.length-1][3]/2;
+}
+const graceMap=new Map();   // ボーンごとの接触の記録(最初に接触したときの進入方向・回転角・その瞬間の状態)
+const FAIL_ARROW_MODE='normal';   // 失敗画面の矢印: 'motion'=接触点でのボーンの動く向き(体を押す向き) / 'normal'=接触面の向き(ボーン→体の最短方向)
+function snapContact(c){   // 判定範囲に入った最初の瞬間の状態(失敗画面で、この瞬間に巻き戻して見せる)
+  const sg=c.b.seg,rx=c.x-AXX,ry=c.y-AY,vel=new THREE.Vector3(-ry,rx,0).multiplyScalar(sg.w);
+  if(vel.length()<1e-6)vel.set(c.push,0,0);vel.normalize();
+  return {T,time,pz,pos:-pz*2/S,hit:{b:c.b,d:c.d,p:c.p.clone(),n:c.n.clone(),push:c.push,front:c.front,vel}};
+}
+function judgeContacts(list){   // 接触しているボーンごとに、進入方向で失敗の種類を決める。失敗するなら、その接触を返す
+  for(const b of [...graceMap.keys()])if(!list.some(c=>c.b===b))graceMap.delete(b);   // 判定範囲の外へ出たボーンの記録は消す
+  let fail=null;const pick=c=>{if(!fail||c.d<fail.d)fail=c;},ga=FRONT_GRACE_ARC[mode]||0;   // このキャラの猶予
+  for(const c of list){
+    let g=graceMap.get(c.b);
+    if(!g){g={front:c.front,a:segAngle(c.b.seg),snap:snapContact(c)};graceMap.set(c.b,g);}   // 進入方向は、接触した最初の瞬間で決める
+    if(!(ga>0)){pick(c);continue;}   // 猶予なし(山田さん・ヴォルトマン): すぐ失敗
+    c.front=g.front;   // 失敗の種類(正面=バランスを崩す / 横=押される)は進入方向のまま
+    if(!g.front){pick(c);continue;}   // 横から入った: すぐ失敗(押される)
+    if(Math.abs(segAngle(c.b.seg)-g.a)*BL>=ga)pick(c);   // 正面から入った: 先端が弧15cm回っても範囲内なら失敗(バランスを崩す)
+  }
+  return fail;
+}
+function rewindToContact(h){   // 失敗の確定ではなく、判定範囲に入った最初の瞬間に巻き戻して見せる
+  const g=graceMap.get(h.b);if(!g||!g.snap)return h;
+  const sn=g.snap;T=sn.T;time=sn.time;pz=sn.pz;anim=null;setPose(sn.pos);
+  segs.forEach(sg=>{sg.pivot.rotation.z=segAngle(sg);});
+  return Object.assign({},h,sn.hit,{front:g.front});
+}
+function hit(){const a=hitAll();return a.length?a[0]:false;}
+function hitAll(){
+  const r0=Math.max(HIT_START,boneRoot),cand=[],L=BL-r0,N=Math.ceil(L/.02),yb=H+hop,ht=bd.t/2,cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+  const top=HEAD_HIT||!bd.head?bd.h:bd.head,pa=pose.a,hy=pose.hy,reach=Math.max(ht,pa+LEG_RADIUS)+BR+.01;
+  const legs=[[-LEG_X,-pa],[LEG_X,pa]];   // [x, 足のz(体の中心から)] 左脚=前 / 右脚=後ろ
+  for(const b of bones){
+    const dz=b.z-pz;if(Math.abs(dz)>reach)continue;
+    const sg=b.seg,th=b.a+segAngle(sg),cs=Math.cos(th),sn=Math.sin(th);
+    for(let k=0;k<=N;k++){
+      const r=r0+L*k/N,x=AXX+r*cs,y=AY+r*sn,yr=y-yb,yc=cl(yr,bd.hip,top),hw=bodyHW(yc);
+      // 胴体(腰から上): 長方形断面の積層
+      let d=Math.hypot(Math.max(0,Math.abs(x)-hw),Math.max(0,Math.abs(dz)-ht),Math.abs(yr-yc)),nx=cl(x,-hw,hw)-x,ny=yc-yr,nz=cl(dz,-ht,ht)-dz;
+      // 脚: 腰(高さhy)から足(高さ0、前後にpa)までのカプセル
+      for(const[lx,fz]of legs){
+        const vy=-hy,t=cl(((y-H-hy)*vy+dz*fz)/(vy*vy+fz*fz),0,1);
+        const ex=lx-x,ey=hy+t*vy-(y-H),ez=t*fz-dz,dist=Math.hypot(ex,ey,ez)-LEG_RADIUS;
+        if(dist<d){d=Math.max(0,dist);nx=ex;ny=ey;nz=ez;}
+      }
+      if(d>=BR)continue;
+      const vx=-sg.w*(y-AY),vyb=sg.w*(x-AXX),nxy=Math.hypot(nx,ny);   // ボーンの速度(面内)
+      if(nxy>1e-4&&nxy>=Math.abs(nz)&&vx*nx+vyb*ny<0)continue;         // 面内の接触でボーンが体から遠ざかる向きなら失敗にしない
+      cand.push({b,x,y,d,push:vx>=0?1:-1,nx,ny,nz});
+    }
+  }
+  if(!cand.length)return [];
+  const byB=new Map();for(const c of cand){const e=byB.get(c.b);if(!e||c.d<e.d)byB.set(c.b,c);}
+  const out=[];
+  for(const m of byB.values()){
+    const ties=cand.filter(c=>c.b===m.b&&c.d<=m.d+.002),best=ties[ties.length>>1];
+    const q=new THREE.Vector3(best.x,best.y,best.b.z),n=new THREE.Vector3(best.nx,best.ny,best.nz);
+    if(n.length()<1e-4)n.set(1,0,0);
+    n.normalize();
+    best.n=n;best.p=q.clone().addScaledVector(n,BR);best.front=n.z>0&&Math.abs(n.z)>Math.hypot(n.x,n.y);
+    out.push(best);
+  }
+  out.sort((a,b)=>a.d-b.d);
+  return out;
+}
+
+// ================= 画面表示(タイム・視界不良・シークバー・ガス) =================
+const SEGS={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
+const tmSvg=$('tmsvg'),tmDig=[];let tmLast=-1;
+(function(){
+  const NS='http://www.w3.org/2000/svg',
+  hx=(cx,cy,l,t)=>[[cx-l/2,cy],[cx-l/2+t/2,cy-t/2],[cx+l/2-t/2,cy-t/2],[cx+l/2,cy],[cx+l/2-t/2,cy+t/2],[cx-l/2+t/2,cy+t/2]],
+  vx=(cx,cy,l,t)=>[[cx,cy-l/2],[cx+t/2,cy-l/2+t/2],[cx+t/2,cy+l/2-t/2],[cx,cy+l/2],[cx-t/2,cy+l/2-t/2],[cx-t/2,cy-l/2+t/2]];
+  const G={a:hx(19,4,30,7),g:hx(19,34,30,7),d:hx(19,64,30,7),f:vx(4,19.5,27,7),b:vx(34,19.5,27,7),e:vx(4,48.5,27,7),c:vx(34,48.5,27,7)};
+  [0,46,106].forEach(ox=>{const d={};for(const k in G){const p=document.createElementNS(NS,'polygon');p.setAttribute('points',G[k].map(q=>(q[0]+ox)+','+q[1]).join(' '));tmSvg.appendChild(p);d[k]=p;}tmDig.push(d);});
+  const dot=document.createElementNS(NS,'circle');dot.setAttribute('cx',94);dot.setAttribute('cy',63);dot.setAttribute('r',4);dot.setAttribute('fill','#fff');tmSvg.appendChild(dot);
+})();
+function drawTime(t){
+  const v=Math.min(Math.floor(t*10),999);if(v===tmLast)return;tmLast=v;
+  [Math.floor(v/100)%10,Math.floor(v/10)%10,v%10].forEach((n,i)=>{for(const k in tmDig[i])tmDig[i][k].setAttribute('fill',SEGS[n].includes(k)?'#fff':'#1b1b1b');});
+}
+drawTime(0);
+
+const mcv=$('mcv'),mx=mcv.getContext('2d');let mKey='';
+function drawMesh(kind){
+  const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2),key=kind+w+'x'+h+'@'+d;if(key===mKey)return;mKey=key;
+  mcv.width=Math.round(w*d);mcv.height=Math.round(h*d);mx.setTransform(d,0,0,d,0,0);mx.clearRect(0,0,w,h);
+  if(kind==='bolt'){
+    // パンチングメタル: 地はシスターの格子線と同色(60,62,66)・透過10%。小さな穴は destination-out で抜く
+    mx.fillStyle='rgba(60,62,66,.9)';mx.fillRect(0,0,w,h);mx.globalCompositeOperation='destination-out';mx.beginPath();
+    for(let y=0;y<h+12;y+=12)for(let x=0;x<w+12;x+=12){mx.moveTo(x+5,y+3);mx.arc(x+3,y+3,2,0,6.2832);mx.moveTo(x+11,y+9);mx.arc(x+9,y+9,2,0,6.2832);}
+    mx.fill();mx.globalCompositeOperation='source-over';
+    mx.fillStyle='#15161a';mx.fillRect(0,0,w,h*BOLT_BAR);mx.fillRect(0,h*(1-BOLT_BAR),w,h*BOLT_BAR);   // 上下の帯
+    mx.fillStyle='rgba(60,62,66,'+BOLT_SOFT+')';mx.fillRect(0,0,w,h);   // 穴越しの景色を地の色へ寄せてコントラストを均す(チカチカ対策)
+  }else{
+    const Ry=Math.min(w,h)*VOL_CIRCLE/2,Rx=Ry*VOL_ASPECT;
+    mx.fillStyle='rgba(150,152,156,.3)';mx.fillRect(0,0,w,h);
+    mx.strokeStyle='rgba(60,62,66,.8)';mx.lineWidth=3;mx.beginPath();
+    for(let x=0;x<w;x+=9){mx.moveTo(x+1.5,0);mx.lineTo(x+1.5,h);}
+    for(let y=0;y<h;y+=9){mx.moveTo(0,y+1.5);mx.lineTo(w,y+1.5);}
+    mx.stroke();mx.fillStyle='#000';mx.beginPath();mx.rect(0,0,w,h);mx.moveTo(w/2+Rx,h/2);mx.ellipse(w/2,h/2,Rx,Ry,0,0,6.2832,true);mx.fill('evenodd');
+  }
+}
+
+const sbt=$('sbt'),sbk=$('sbk'),sbv=$('sbv');
+const pvToSlider=d=>(d-PV_ZOOM_MIN)/(pvMax-PV_ZOOM_MIN);   // プレビューのズーム距離 → つまみの位置
+function setSlider(v){   // v=つまみの位置(0〜1)。プレイ中=カメラの後退量 / 失敗画面=注視点からの距離
+  v=Math.max(0,Math.min(1,v));
+  if(previewOn){pvD=PV_ZOOM_MIN+v*(pvMax-PV_ZOOM_MIN);sbv.textContent=pvD.toFixed(1)+'m';}   // プレビュー: 注視点(コースの中心)からの距離
+  else if(state==='over'){orbD=ORBIT_MIN+v*(ORBIT_MAX-ORBIT_MIN);sbv.textContent=orbD.toFixed(1)+'m';}
+  else if(state==='edit'){edD=ED_D_MIN+v*(ED_D_MAX-ED_D_MIN);sbv.textContent=edD.toFixed(1)+'m';}   // 編集: カーソルの列からの距離
+  else if(sideActive()){sideD=SIDE_DIST_MIN+v*(SIDE_DIST_MAX-SIDE_DIST_MIN);sbv.textContent=sideD.toFixed(1)+'m';}   // 横視点: プレイヤーからの距離
+  else{camBack=playBack=v*CAM_BACK_MAX;sbv.textContent=camBack.toFixed(2)+'m';}
+  sbk.style.top=(v*100)+'%';
+}
+const sbMove=e=>{const r=sbt.getBoundingClientRect();setSlider((e.clientY-r.top)/r.height);};
+sbt.addEventListener('pointerdown',e=>{e.preventDefault();sbDrag=true;sbt.setPointerCapture(e.pointerId);sbMove(e);});
+sbt.addEventListener('pointermove',e=>{if(sbDrag)sbMove(e);});
+const sbEnd=()=>{sbDrag=false;};sbt.addEventListener('pointerup',sbEnd);sbt.addEventListener('pointercancel',sbEnd);
+
+const gasC=$('gas'),gx=gasC.getContext('2d'),gas=[];let gasT=0;
+function gasStart(){gasT=GAS_TIME;gas.length=0;}
+function gasStep(dt){
+  const w=gasC.width,h=gasC.height;
+  if(gasT>0){gasT-=dt;for(const sx of[.04,.96])for(let i=0;i<3;i++){const a=-Math.PI/2+(Math.random()-.5)*.5,v=h*(.9+Math.random()*.7);gas.push({x:w*sx,y:h+10,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:6+Math.random()*6,t:0,L:1+Math.random()*.8});}}
+  gx.clearRect(0,0,w,h);gx.fillStyle='#fff';
+  const dr=Math.pow(.25,dt);
+  for(let i=gas.length-1;i>=0;i--){
+    const p=gas[i];p.t+=dt;if(p.t>p.L){gas.splice(i,1);continue;}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=dr;p.vy*=dr;const k=p.t/p.L;
+    gx.globalAlpha=.55*(1-k);gx.beginPath();gx.arc(p.x,p.y,p.r+k*38,0,6.283);gx.fill();
+  }
+  gx.globalAlpha=1;
+}
+// ================= クリエイトモード(画面) =================
+// タイトルの「CREATE」から入る。3D画面の中で、位置カーソルの列に8面ぶんの当たり(半透明のボーン)を出し、タップでボーンを置く/外す。
+// 編集のたびにコースを組み直す(loadCustomCourse)。回転は止めて見る(面1が真上)。「回転を見る」で実際の回転も確認できる。
+const ED_D_MIN=3,ED_D_MAX=30,ED_UNDO_MAX=100;
+const ED_VIEWS=[{yaw:.55,pitch:.32,d:9},{yaw:0,pitch:.08,d:9},{yaw:Math.PI/2,pitch:.15,d:12},{yaw:0,pitch:1.35,d:11},{yaw:Math.PI/2,pitch:.08,d:SIDE_EDIT_DIST}];   // 斜め・正面・真横・上から・横視点(+X側から。横視点ONのときだけ使う)
+let playFrom='title';   // 試走(テストプレイ)をどこから始めたか。'edit'なら、終わったら編集画面に戻る
+let ed=edNew(),edCur=8,edTab='bone',edSpin=false,edYaw=ED_VIEWS[0].yaw,edPitch=ED_VIEWS[0].pitch,edD=ED_VIEWS[0].d,edZ=0,edHist={u:[],r:[]},edMsgTimer=0;
+const edGroup=new THREE.Group();edGroup.visible=false;scene.add(edGroup);
+const edMatOff=new THREE.MeshBasicMaterial({color:0x66d9ff,transparent:true,opacity:.28,depthWrite:false});
+const edMatOn=new THREE.MeshBasicMaterial({color:0xffe14d,transparent:true,opacity:.4,depthWrite:false});
+const edLineMat=new THREE.LineBasicMaterial({color:0xffe14d});
+const edTgt=new THREE.Vector3(),edRay=new THREE.Raycaster(),edNdc=new THREE.Vector2();
+const edToSlider=d=>(d-ED_D_MIN)/(ED_D_MAX-ED_D_MIN);
+const ED_FADE_OPACITY=.05;   // 編集中のトラス・モーター・軸受けの不透明度(奥のボーンを見やすくするため透かす)
+function edFade(on){[startMat,trussMat,motorMat,bearMat].forEach(m=>{m.transparent=on||fadeMats.includes(m);m.opacity=on?ED_FADE_OPACITY:1;m.depthWrite=!on;m.needsUpdate=true;});}   // startMat=スタート側のトラスと上部構造 / trussMat=ゴール側のトラス(fadeMatsの2つは普段から透過可能にしてある)
+const edMsg=t=>{$('edMsg').textContent=t||'';clearTimeout(edMsgTimer);if(t)edMsgTimer=setTimeout(()=>{$('edMsg').textContent='';},3500);};
+function edSave(){   // 編集中のコースを、選んでいるスロットに保存する(ボーンが1本もなければ空のスロットのまま)。クリア済みの合言葉は残し、内容が変われば自然に無効になる
+  const old=mk.slots[mk.sel];mk.slots[mk.sel]=ed.rows.length?{ed:edClone(ed),clr:old&&old.clr||'',by:old&&old.by||'clear',tm:old&&old.tm||'',pl:old&&old.pl||''}:null;mkSave();
+}
+const edRebuild=()=>loadCustomCourse(edRender(ed));
+function edBuildGhost(){   // 位置カーソルの列に、8面ぶんの当たり(置いてある面=黄色 / 空いている面=水色)と、目印の輪を出す
+  edGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});edGroup.clear();
+  const pv=new THREE.Object3D();pv.position.set(AXX,AY,-edCur/CUSTOM_GRID*S);edGroup.add(pv);
+  const len=BL-boneRoot,geo=new THREE.CylinderGeometry(.3,.3,len,10).translate(0,boneRoot+len/2,0),row=ed.rows.find(r=>r.p===edCur);
+  for(let f=1;f<=8;f++){const g=new THREE.Mesh(geo,row&&(row.m&(1<<(f-1)))?edMatOn:edMatOff);g.rotation.z=faceAng(f)-Math.PI/2;g.userData.face=f;pv.add(g);}
+  const pts=[];for(let i=0;i<48;i++)pts.push(new THREE.Vector3(Math.cos(i/48*Math.PI*2)*(BL+.25),Math.sin(i/48*Math.PI*2)*(BL+.25),0));
+  pv.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),edLineMat));
+  edGroup.visible=!edSpin;
+}
+function edUi(){
+  let len=-1;try{len=edCheck(ed);}catch(_){}
+  $('edLen').textContent='合言葉 '+(len>0?len:'—')+'/'+CODE_BUDGET+'文字';$('edLen').classList.toggle('warn',len>CODE_BUDGET*.85);
+  $('edUndo').disabled=!edHist.u.length;$('edRedo').disabled=!edHist.r.length;
+  const pos=$('edPos');pos.min=edPosMin();pos.max=edPosMax(ed);pos.value=edCur;
+  $('edPosL').textContent='足場番号 '+(edCur/CUSTOM_GRID).toFixed(2);
+  const row=ed.rows.find(r=>r.p===edCur);
+  document.querySelectorAll('#edPad button').forEach(b=>b.classList.toggle('on',!!row&&!!(row.m&(1<<(b.dataset.f-1)))));
+  $('edPadC').textContent=row?edFaces(row.m).length+'本':'空';$('edClear').disabled=!row;
+  const k=edSegAt(ed,edCur),sg=ed.segs[k];
+  $('edTabSeg').textContent='区間 '+(k+1)+'/'+ed.segs.length;
+  $('edDir').textContent='回転 '+(sg.dir>0?'正(反時計回り)':'逆(時計回り)');$('edCol').textContent='配色 '+(sg.col?'黄×赤':'赤×グレー');
+  $('edPv').textContent=sg.period.toFixed(1)+'秒';$('edPm').disabled=sg.period<=CUSTOM_PERIOD_MIN;$('edPp').disabled=sg.period>=CUSTOM_PERIOD_MIN+(CUSTOM_PERIOD_N-1)*CUSTOM_PERIOD_STEP;
+  $('edMgPrev').disabled=k<=0;$('edMgNext').disabled=k>=ed.segs.length-1;
+  $('edNv').textContent=ed.platforms;$('edNm').disabled=ed.platforms<=1;$('edNp').disabled=ed.platforms>=CUSTOM_MAX_PLATFORMS;
+  $('edAv').textContent=edAxisX(ed).toFixed(2)+'m';$('edAm').disabled=ed.axisIdx<=0;$('edAp').disabled=ed.axisIdx>=2*CUSTOM_AXIS_STEPS;
+  if(document.activeElement!==$('edName'))$('edName').value=ed.name;
+  document.querySelectorAll('#edTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===edTab));
+  {const sl=mk.slots[mk.sel];$('edCk').classList.toggle('hide',!(sl&&mkCodeOk(sl)&&sl.by==='clear'));}   // この内容でクリア済みなら表示
+  $('edSpin').classList.toggle('on',edSpin);$('edSpin').textContent=edSpin?'回転を止める':'回転を見る';
+}
+function edAfter(msg){edCur=Math.max(edPosMin(),Math.min(edPosMax(ed),edCur));edSave();edRebuild();edBuildGhost();edUi();edMsg(msg||'');}
+function edCommit(n,msg){edHist.u.push(ed);if(edHist.u.length>ED_UNDO_MAX)edHist.u.shift();edHist.r=[];ed=n;edAfter(typeof msg==='function'?msg(n):msg);}
+function edTry(fn,msg){if(edSpin){edMsg('回転を止めてから編集してください');return false;}try{edCommit(fn(ed),msg);return true;}catch(e){edMsg(e.message);return false;}}
+function edUndo(){if(!edHist.u.length)return;edHist.r.push(ed);ed=edHist.u.pop();edAfter();}
+function edRedo(){if(!edHist.r.length)return;edHist.u.push(ed);ed=edHist.r.pop();edAfter();}
+const edFace=f=>edTry(x=>edToggle(x,edCur,f));
+function edSetCur(p){edCur=Math.max(edPosMin(),Math.min(edPosMax(ed),Math.round(p)));edBuildGhost();edUi();}
+function edView(i){const v=ED_VIEWS[i];edYaw=v.yaw;edPitch=v.pitch;edD=v.d;if(state==='edit')setSlider(edToSlider(edD));}
+function edToggleSpin(){edSpin=!edSpin;edGroup.visible=!edSpin;edUi();}
+function edFit(){   // 3つのタブの中身の高さを、一番高いものにそろえる(タブを切り替えても、下のパネルの大きさが変わらない)
+  const box=$('edPanes'),ps=[...document.querySelectorAll('.edPane')],was=ps.map(p=>p.classList.contains('hide'));
+  box.style.minHeight='';ps.forEach(p=>p.classList.remove('hide'));
+  const mx=Math.max(0,...ps.map(p=>p.offsetHeight));
+  ps.forEach((p,i)=>p.classList.toggle('hide',was[i]));
+  if(mx>0)box.style.minHeight=mx+'px';
+}
+function edLayout(){   // パネルの大きさをそろえ、3D画面の中身が下のパネルに隠れないよう上(横画面では右)へずらす。メッセージの位置もパネルの上に合わせる
+  edFit();
+  const w=innerWidth,h=innerHeight,bot=$('edBot'),land=window.matchMedia&&matchMedia('(orientation:landscape) and (max-height:520px)').matches;
+  if(land)cam.setViewOffset(w,h,-bot.offsetWidth/2,0,w,h);else cam.setViewOffset(w,h,0,bot.offsetHeight/2,w,h);
+  cam.updateProjectionMatrix();$('ed').style.setProperty('--edh',bot.offsetHeight+'px');
+}
+function edTabSet(t){edTab=t;document.querySelectorAll('.edPane').forEach(p=>p.classList.toggle('hide',p.dataset.p!==t));edUi();}
+function edEnter(keep){   // keep=true: 試走から戻ったとき。編集中の内容と取り消しの履歴をそのまま使う
+  if(!keep){ed=mk.slots[mk.sel]?edClone(mk.slots[mk.sel].ed):edNew();edHist={u:[],r:[]};}
+  edSpin=false;edCur=Math.max(edPosMin(),Math.min(edPosMax(ed),edCur));
+  state='edit';$('tt').classList.add('hide');document.body.classList.remove('title');document.body.classList.add('edit');$('ed').classList.remove('hide');
+  avatar.visible=marker.visible=arrow.visible=false;$('edViewSide').classList.toggle('hide',!sideOn);edView(sideOn?4:0);   // 横視点ONなら、編集も横視点から始める(「斜め」などへ切り替えられる)
+  edRebuild();edFade(true);edZ=-edCur/CUSTOM_GRID*S;edBuildGhost();edTabSet('bone');edLayout();setSlider(edToSlider(edD));
+}
+function edLeaveUi(){edFade(false);edGroup.visible=false;$('ed').classList.add('hide');document.body.classList.remove('edit');cam.clearViewOffset();cam.updateProjectionMatrix();}
+function edExit(){edSave();edLeaveUi();playFrom='title';mkShow();toTitle();}
+function edCheckPlay(){   // コースチェック: 編集中のコースを、選んでいるプレイヤーで試走する。クリアすると合言葉が発行され、終わると編集画面に戻る
+  if(!ed.rows.length){edMsg('ボーンがありません。先にボーンを置いてください');return;}
+  edSave();const s=mk.slots[mk.sel];playSlot=mk.sel;playCode=mkSlotCode(s);playFrom='edit';
+  edLeaveUi();mkShow();start();
+}
+function edPick(e){   // タップ: カーソル列の当たりならボーンを置く/外す。それ以外のボーンをタップしたら、その列へカーソルを移す
+  const r=cv.getBoundingClientRect(),w=r.width||innerWidth,h=r.height||innerHeight;
+  edNdc.set((e.clientX-r.left)/w*2-1,-((e.clientY-r.top)/h)*2+1);edRay.setFromCamera(edNdc,cam);
+  if(!edSpin&&edGroup.children[0]){
+    const hs=edRay.intersectObjects(edGroup.children[0].children,false).filter(x=>x.object.userData.face),hit=hs[0];
+    if(hit){
+      if(sideOn&&Math.abs(Math.cos(edYaw)*Math.cos(edPitch))<SIDE_EDIT_EDGEON&&new Set(hs.map(x=>x.object.userData.face)).size>1){edMsg('真横だと面が重なって選べません。数字ボタンで指定するか、少し角度を変えてください');return;}   // 横視点の編集: 手前と奥の面が同じ位置に見えるときは、違う面を置かないよう何もしない
+      edFace(hit.object.userData.face);return;
+    }
+  }
+  const bh=edRay.intersectObjects(bones.map(b=>b.m),true)[0];
+  if(bh){let o=bh.object;while(o&&!bones.some(b=>b.m===o))o=o.parent;const b=o&&bones.find(x=>x.m===o);if(b)edSetCur(Math.round(-b.z/S*CUSTOM_GRID));}
+}
+function edKey(e){
+  if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){if(e.key==='Escape')e.target.blur();return;}
+  const k=e.key;
+  if(k==='Escape')edExit();
+  else if(k==='ArrowLeft')edSetCur(edCur-(e.shiftKey?4:1));
+  else if(k==='ArrowRight')edSetCur(edCur+(e.shiftKey?4:1));
+  else if(k>='1'&&k<='8')edFace(+k);
+  else if(k==='Backspace'||k==='Delete')edTry(x=>edClearRow(x,edCur));
+  else if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z'))(e.shiftKey?edRedo:edUndo)();
+  else if((e.ctrlKey||e.metaKey)&&(k==='y'||k==='Y'))edRedo();
+}
+$('edBack').onclick=edExit;$('edCheck').onclick=edCheckPlay;$('edUndo').onclick=edUndo;$('edRedo').onclick=edRedo;$('edSpin').onclick=edToggleSpin;
+$('edPrev').onclick=()=>edSetCur(edCur-1);$('edNext').onclick=()=>edSetCur(edCur+1);$('edPos').oninput=e=>edSetCur(+e.target.value);
+document.querySelectorAll('#edTabs button').forEach(b=>b.onclick=()=>edTabSet(b.dataset.t));
+document.querySelectorAll('#edPad button').forEach(b=>b.onclick=()=>edFace(+b.dataset.f));
+document.querySelectorAll('#edView button').forEach(b=>b.onclick=()=>edView(+b.dataset.v));
+$('edClear').onclick=()=>edTry(x=>edClearRow(x,edCur));
+const edSeg=patch=>{const k=edSegAt(ed,edCur);edTry(x=>edSetSeg(x,k,patch(x.segs[k])));};
+$('edDir').onclick=()=>edSeg(s=>({dir:-s.dir}));$('edCol').onclick=()=>edSeg(s=>({col:1-s.col}));
+$('edPm').onclick=()=>edSeg(s=>({period:s.period-CUSTOM_PERIOD_STEP}));$('edPp').onclick=()=>edSeg(s=>({period:s.period+CUSTOM_PERIOD_STEP}));
+$('edSplit').onclick=()=>edTry(x=>edSplit(x,edCur),n=>'区間を分けました。カップリングは足場番号'+edRender(n).couplings.map(c=>c.at).join('・')+'に付きます。新しい区間は、回転方向と配色を反対にしてあります');
+$('edMgPrev').onclick=()=>{const k=edSegAt(ed,edCur);edTry(x=>edMerge(x,k-1));};$('edMgNext').onclick=()=>{const k=edSegAt(ed,edCur);edTry(x=>edMerge(x,k));};
+$('edNm').onclick=()=>edTry(x=>edSetPlatforms(x,x.platforms-1));$('edNp').onclick=()=>edTry(x=>edSetPlatforms(x,x.platforms+1));
+$('edAm').onclick=()=>edTry(x=>edSetAxis(x,x.axisIdx-1));$('edAp').onclick=()=>edTry(x=>edSetAxis(x,x.axisIdx+1));
+$('edName').oninput=e=>{const v=e.target.value.replace(/[^A-Za-z0-9]/g,'').slice(0,CUSTOM_NAME_MAX);if(v!==e.target.value)e.target.value=v;};
+$('edName').onchange=e=>{const v=e.target.value;if(v!==ed.name)edTry(x=>edSetName(x,v));};
+$('edNew').onclick=()=>edTry(()=>edNew(),'最初からやり直しました(↶で戻せます)');
+// ================= /クリエイトモード(画面) =================
+
+function resize(){
+  const w=innerWidth,h=innerHeight;gasC.width=w;gasC.height=h;renderer.setSize(w,h);
+  cam.aspect=w/h;cam.fov=w<h?FOV_PORTRAIT:FOV_LANDSCAPE;cam.updateProjectionMatrix();if(state==='edit')edLayout();
+}
+addEventListener('resize',resize);resize();
+
+// ================= メインループ =================
+let last=performance.now();
+function loop(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(state!=='over'&&!(state==='play'&&paused)&&!(previewOn&&pvPaused))T+=dt;   // 一時停止中は障害物の動きを止める
+  $('pause').classList.toggle('hide',state!=='play');
+  if(state==='play'&&!paused){   // 一時停止中はタイム・移動・判定を止める(カメラ操作は可能)
+    time+=dt;
+    if(anim){
+      anim.t+=dt;const k=Math.min(anim.t/anim.d,1),pos=anim.from+(anim.to-anim.from)*k;
+      pz=-pos*S/2;setPose(pos);
+      if(k>=1){s=anim.to;anim=null;pz=-s*S/2;setPose(s);if(s===MAXS)win();else if(queued){const q=queued;queued=0;go(q);}}   // 記憶したボタンがあれば、移動が終わった直後にその移動を始める
+    }
+    if(state==='play'){const h=judgeContacts(hitAll());if(h)lose(rewindToContact(h));}
+  }
+  segs.forEach(sg=>{sg.pivot.rotation.z=state==='edit'&&!edSpin?0:segAngle(sg);});   // 編集中は回転を止める(面1が真上)
+  {
+    const ok=state==='play'&&!anim,n1=Math.min(s+1,MAXS),n2=Math.min(s+2,MAXS);
+    const put=(m,n,vis)=>{m.visible=ok&&vis;const big=n%2===0;m.scale.setScalar(big?.8:.4);m.material.depthTest=big;m.renderOrder=big?0:10;m.position.set(0,H+(big?.36:.2)+(big?.05:.03)*Math.sin(T*5),-n*S/2);};
+    put(dot1,n1,n1>s);put(cone,n2,n2>n1);
+  }
+  if(state==='over'){
+    fallT+=dt;
+    const u=Math.min(fallT/FALL_TIME,1);let ay=H-FALL_DROP*u*u,rz=-FALL_TILT*u*failPush;
+    if(mode==='vol'){ay=Math.max(ay,FLOAT_Y+.04*Math.sin(fallT*3));rz=-FLOAT_TILT*u*failPush;}
+    avatar.position.set(FALL_PUSH*u*failPush,ay,pz);avatar.rotation.z=rz;
+    zoomT=Math.min(zoomT+dt/FAIL_CAM_TIME,1);const k=1-Math.pow(1-zoomT,3);
+    endPos.set(orbD*Math.sin(orbYaw)*Math.cos(orbPitch),orbD*Math.sin(orbPitch),orbD*Math.cos(orbYaw)*Math.cos(orbPitch)).add(orbT);endPos.y=Math.max(endPos.y,.3);
+    cam.position.lerpVectors(camFrom,endPos,k);
+    cam.lookAt(lookTmp.lerpVectors(lookFrom,orbT,k));
+  }else if(state==='title'){
+    if(previewOn){const t=pvTarget();cam.position.set(pvD*Math.sin(pvYaw)*Math.cos(pvPitch),pvD*Math.sin(pvPitch),pvD*Math.cos(pvYaw)*Math.cos(pvPitch)).add(t);cam.position.y=Math.max(cam.position.y,.3);cam.lookAt(t);}   // プレビュー: コースの中心を見ながら回転・ズーム
+    else{cam.position.set(...titleCam.pos);cam.lookAt(...titleCam.target);}
+  }else if(state==='edit'){   // 編集: カーソルの列の軸を見ながら回転・ズーム
+    edZ+=(-edCur/CUSTOM_GRID*S-edZ)*Math.min(1,dt*10);edTgt.set(AXX,AY,edZ);
+    cam.position.set(edD*Math.sin(edYaw)*Math.cos(edPitch),edD*Math.sin(edPitch),edD*Math.cos(edYaw)*Math.cos(edPitch)).add(edTgt);cam.position.y=Math.max(cam.position.y,.3);cam.lookAt(edTgt);
+  }else if(sideActive()){   // 横視点(プレイ中・ゴール時): +X側から、プレイヤーのz位置に追従。sideAng=0が真横
+    cam.position.set(sideD*Math.cos(sideAng),H+SIDE_CAM_HEIGHT,pz+sideD*Math.sin(sideAng));cam.lookAt(0,H+SIDE_LOOK_HEIGHT,pz);
+  }else{
+    cam.position.set(0,H+.03+EYE_HEIGHT+hop,pz+camBack);cam.rotation.set(camPitch,camYaw,0);
+  }
+  drawTime(time);
+  {
+    const sv=sideActive(),g=state==='play'&&camBack>=GHOST_BACK&&!sv;   // 横視点ではゴースト表示のロジックを使わない
+    if(g!==ghostOn){ghostOn=g;if(g)buildAvatar(true);else if(state==='play'&&!sv)avatar.visible=false;}
+    if(g){avatar.visible=true;avatar.rotation.set(0,0,0);avatar.position.set(0,H,pz);poseAvatar();}
+    if(sv!==sideAvOn){sideAvOn=sv;if(sv)buildAvatar(false);}   // 横視点: 操作キャラを不透明の実体で表示(プレイ中・ゴール時)
+    if(sv){avatar.visible=true;avatar.rotation.set(0,0,0);avatar.position.set(0,H,pz);poseAvatar();}
+  }
+  {
+    const want=state==='play'&&mode!=='normal'?mode:'';
+    if(want!==meshOn){meshOn=want;const m=$('mesh');m.className=want;m.style.display=want?'block':'none';}
+    if(want)drawMesh(want);
+  }
+  gasStep(dt);renderer.render(scene,cam);
+  requestAnimationFrame(loop);
+}
+
+// ================= タイトル画面 =================
+// --- クリエイトモードのタイトル: コース保存スロット(端末内に保存)。通常のタイトルと同じ配置で、文字とボタンの役割だけを切り替える ---
+const MK_KEY='fishbone.maker.v1',MK_SLOTS=12;
+let titleKind='normal',playSlot=-1,playCode='';   // titleKind=いま出しているタイトル('normal'/'maker') / playSlot,playCode=テストプレイ中のスロットと、その時点の合言葉(-1=通常のプレイ)
+const mkSlotCode=s=>{try{return s&&s.ed.rows.length?edToCode(s.ed):'';}catch(_){return '';}};
+const mkCodeOk=s=>!!s&&!!s.clr&&s.clr===mkSlotCode(s);   // 保存している合言葉が、いまのコースの内容と一致するか(コースを編集すると自然に無効になる)
+const mkName=s=>(s&&s.ed.name)||'無題';
+function mkLoad(){   // 保存データの読み込み。壊れたスロットは捨てる
+  const m={sel:0,slots:Array(MK_SLOTS).fill(null)};
+  try{const o=JSON.parse(localStorage.getItem(MK_KEY)||'null');
+    if(o&&Array.isArray(o.slots)){
+      for(let i=0;i<MK_SLOTS;i++){const s=o.slots[i];if(!s)continue;try{edCheck(s.ed);if(s.ed.rows.length)m.slots[i]={ed:s.ed,clr:typeof s.clr==='string'?s.clr:'',by:s.by==='import'?'import':'clear',tm:typeof s.tm==='string'&&/^\d{1,4}(\.\d{1,3})?$/.test(s.tm)?s.tm:'',pl:s.pl==='normal'||s.pl==='bolt'?s.pl:''};}catch(_){}}
+      if(Number.isInteger(o.sel)&&o.sel>=0&&o.sel<MK_SLOTS)m.sel=o.sel;
+    }}catch(_){}
+  return m;
+}
+let mk=mkLoad();
+const mkSave=()=>{try{localStorage.setItem(MK_KEY,JSON.stringify(mk));}catch(_){}};
+const mkMsg=t=>{$('hint').textContent=t||'';};   // クリエイト用タイトルのメッセージは、説明欄(普段は空)に出す
+function mkShow(){const s=mk.slots[mk.sel];loadCustomCourse(edRender(s?s.ed:edNew()));}   // 選んでいるスロットのコースを背景に出す(空のスロットは何もないコース)
+let mkDirty=false;   // 入力欄に、スロットの合言葉ではなく、自分で入力・貼り付けた内容があるか
+const mkActMode=()=>{const v=$('mkIn').value.trim(),s=mk.slots[mk.sel];return !v?'none':(mkCodeOk(s)&&s.clr===v?'copy':'load');};   // 入力欄が、選んでいるスロットの合言葉と同じならコピー、違う内容なら読み込み、空なら押せない
+function mkToolsUi(){
+  const s=mk.slots[mk.sel],occ=!!s,n=mk.sel+1;
+  $('mkDel').disabled=!occ;$('mkOwC').disabled=!occ;if(!occ)$('mkOwC').checked=false;
+  $('mkOw').title=occ?'スロット'+n+'は使用中です。上書き・削除をするときはチェックします':'スロット'+n+'は空です(チェックは不要)';
+  $('mkOw').classList.toggle('warn',occ);
+  const m=mkActMode();$('mkAct').textContent=m==='load'?'読み込む':'コピー';$('mkAct').disabled=m==='none';
+  const postOk=mkCodeOk(s)&&s.by==='clear';$('mkPost').disabled=!postOk;   // Xに投稿できるのは、自分でクリアして合言葉を発行したコースだけ
+  if(postOk)mkImgPrep(s);   // 投稿用の画像を先に作っておく
+}
+function mkFill(){const s=mk.slots[mk.sel];$('mkIn').value=mkCodeOk(s)?s.clr:'';mkDirty=false;mkToolsUi();}   // 入力欄に、選んでいるスロットの合言葉(あれば)を出す。コピーにも貼り付けにも同じ欄を使う
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true;}catch(_){}
+  try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;left:-1000px';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return !!ok;}catch(_){return false;}
+}
+function mkImport(str){   // 合言葉を、選んでいるスロットに読み込む。使用中のスロットは、「上書き」にチェックが入っているときだけ上書きする
+  const code=String(str||'').trim();let n;
+  try{n=edFromCode(code);}catch(e){mkMsg(e.message);return false;}
+  const s=mk.slots[mk.sel],no=mk.sel+1;
+  if(s){
+    if(mkSlotCode(s)===edToCode(n)){mkMsg('同じコースがすでにスロット'+no+'に入っています');return false;}
+    if(!$('mkOwC').checked){mkMsg('スロット'+no+'は使用中です。上書きするには「上書き・削除」にチェックを入れてください');return false;}
+  }
+  mk.slots[mk.sel]=mkImported(n,edToCode(n));mkSave();mkShow();$('mkOwC').checked=false;mkDirty=false;buildTitle();mkMsg('スロット'+no+'に読み込みました');return true;
+}
+const mkImported=(ed,code)=>({ed,clr:code,by:'import',tm:'',pl:''});   // 他の人の合言葉から読み込んだコースの保存形式(自分でクリアするまで、Xには投稿できない)
+// --- URLで開いた合言葉の取り込み画面(titleKind='import'): 共有コースの名前と側面図を見せ、保存するスロットを選んで「保存する」を押すと保存する ---
+let impPend=null;   // 取り込み待ちのコース {ed,code}
+function impOpen(code){   // すでに同じコースがあればそのスロット、なければ最初の空きスロットを選んで始める(空きがなければ、選んでいたスロットのまま)
+  let n;
+  try{n=edFromCode(code);}catch(e){setTitleKind('maker');$('mkIn').value=code;mkDirty=true;buildTitle();mkMsg(e.message);return;}   // 不正な合言葉は、入力欄に入れて理由を出す
+  impPend={ed:n,code:edToCode(n)};
+  const same=mk.slots.findIndex(s=>mkSlotCode(s)===impPend.code),free=mk.slots.findIndex(s=>!s);
+  if(same>=0)mk.sel=same;else if(free>=0)mk.sel=free;
+  setTitleKind('import');
+  $('impName').textContent=n.name||'無題';
+  const cv=$('impCv'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);mkDrawSidePanel(g,0,0,cv.width,cv.height,edRender(n));
+}
+function impUi(){   // 選んでいるスロットの状態に合わせて、上書きのチェック・保存ボタン・メッセージを出す。そのスロットに保存済みのコースは、背景に出ている
+  const s=mk.slots[mk.sel],no=mk.sel+1,same=!!s&&mkSlotCode(s)===impPend.code;
+  $('impOwC').disabled=!s;if(!s)$('impOwC').checked=false;$('impOw').classList.toggle('warn',!!s);$('impSave').disabled=same;
+  mkMsg(same?'このコースは、スロット'+no+'にすでに保存されています':s?'スロット'+no+'は使用中です。上書きするには「上書きする」にチェックを入れてください':'');
+}
+function impSave(){   // 使用中のスロットは、「上書きする」にチェックが入っているときだけ上書きする
+  const s=mk.slots[mk.sel],no=mk.sel+1;
+  if(s&&!$('impOwC').checked){mkMsg('スロット'+no+'は使用中です。上書きするには「上書きする」にチェックを入れてください');return;}
+  mk.slots[mk.sel]=mkImported(impPend.ed,impPend.code);mkSave();impPend=null;setTitleKind('maker');mkMsg('スロット'+no+'に保存しました');
+}
+function impCancel(){impPend=null;setTitleKind('maker');}
+function titleStart(){   // タイトルのSTART。クリエイトモードでは、選んでいるスロットのコースをテストプレイする(取り込み画面では何もしない)
+  if(titleKind==='import')return;
+  if(titleKind==='maker'){
+    const s=mk.slots[mk.sel];if(!s){mkMsg('空のスロットです。先に「コース作成」でコースを作ってください');return;}
+    playSlot=mk.sel;playCode=mkSlotCode(s);
+  }else{playSlot=-1;playCode='';}
+  playFrom='title';
+  start();
+}
+function setTitleKind(k){
+  titleKind=k;
+  if(k==='normal'){customDef=null;loadCourse(courseIdx);}else{if(mode==='vol')mode='normal';mkShow();}
+  mkMsg('');mkDirty=false;$('mkOwC').checked=false;$('impOwC').checked=false;buildTitle();
+}
+function buildTitle(){
+  const impOn=titleKind==='import',mkOn=titleKind!=='normal',cg2=$('cg');cg2.innerHTML='';
+  document.body.classList.toggle('maker',mkOn);document.body.classList.toggle('import',impOn);$('tth').classList.toggle('mk',mkOn);$('secW').classList.toggle('mk',mkOn);
+  $('tth').textContent=mkOn?'FISHBONE MAKER':'FISHBONE';
+  $('secC').textContent=impOn?'保存するスロットを選んでください':mkOn?'COURSE SLOT':'COURSE SELECT';
+  $('mk').classList.toggle('hide',titleKind!=='maker');$('impTop').classList.toggle('hide',!impOn);$('impBot').classList.toggle('hide',!impOn);$('cr').textContent=mkOn?'BACK':'CREATE';
+  document.querySelector('#md [data-m="vol"]').classList.toggle('hide',mkOn);$('mkEdit').classList.toggle('hide',!mkOn);   // クリエイトモードのプレイヤーは山田さんとヴォルトマンの2人だけ。コース作成ボタンは、プレイヤー選択とは別の独立したボタン
+  if(mkOn){
+    for(let i=0;i<MK_SLOTS;i++){
+      const s=mk.slots[i],ck=mkCodeOk(s),b=document.createElement('button'),no=document.createElement('i'),nm=document.createElement('b');
+      b.className='cc'+(s?'':' em')+(i===mk.sel?' on':'')+(ck?' ck':'');
+      no.textContent=String(i+1).padStart(2,'0')+(ck?' ✓':'');nm.textContent=s?mkName(s):'EMPTY';b.append(no,nm);
+      b.onclick=()=>{mk.sel=i;mkSave();mkShow();mkMsg('');$('mkOwC').checked=false;$('impOwC').checked=false;mkDirty=false;buildTitle();};cg2.appendChild(b);
+    }
+    $('hint').textContent='';
+    if(impOn)impUi();else if(!mkDirty)mkFill();else mkToolsUi();
+  }else{
+    for(let i=0;i<Math.max(COURSE_SLOTS_MIN,COURSE_DEFS.length);i++){
+      const c=COURSE_DEFS[i],n=c&&c.name,b=document.createElement('button'),no=document.createElement('i'),nm=document.createElement('b');
+      b.className='cc'+(n?'':' lk')+(i===courseIdx?' on':'');
+      no.textContent=String(i+1).padStart(2,'0');nm.textContent=n||'LOCKED';b.append(no,nm);b.disabled=!n;
+      b.onclick=()=>{if(n&&i!==courseIdx){courseIdx=i;loadCourse(i);}buildTitle();};cg2.appendChild(b);
+    }
+    $('hint').textContent=(COURSE_DEFS[courseIdx]||{}).info||'';
+  }
+  $('md').className='p'+Object.keys(PLAYERS).indexOf(mode)+(mkOn?' mk':'');
+  $('mdd').textContent=PLAYERS[mode].desc;
+  const on=cg2.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});
+}
+$('vwC').checked=false;$('vwC').onchange=e=>{sideOn=e.target.checked;};   // 横視点(既定OFF。保存はしない)
+document.querySelectorAll('#md button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;buildTitle();});
+$('mkEdit').onclick=()=>edEnter(false);
+$('impSave').onclick=impSave;$('impNo').onclick=impCancel;
+$('go').onclick=titleStart;
+$('cr').onclick=()=>setTitleKind(titleKind==='maker'?'normal':'maker');
+$('mkAct').onclick=async()=>{
+  const m=mkActMode();
+  if(m==='load')mkImport($('mkIn').value);
+  else if(m==='copy'){const v=$('mkIn').value.trim();mkMsg(await copyText(v)?'コピーしました':'コピーできませんでした。入力欄の文字を長押しして、コピーしてください');}
+};
+$('mkIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mkAct').click();}});
+$('mkIn').addEventListener('input',()=>{mkDirty=true;mkToolsUi();});
+$('mkPost').onclick=async()=>{   // クリア済みのコースを、画像(側面図+QRコード)つきでXに投稿する
+  const s=mk.slots[mk.sel];if(!(mkCodeOk(s)&&s.by==='clear'))return;
+  mkMsg('画像を作っています…');
+  mkMsg(await xPostWithImage(xMakerText(mkName(s),(PLAYERS[s.pl]||PLAYERS[mode]).name,s.tm||'',s.clr),s));
+};
+$('mkDel').onclick=()=>{   // スロットを空にする。確認の画面は使わず、「上書き・削除」のチェックが入っているときだけ消す
+  const s=mk.slots[mk.sel],no=mk.sel+1;if(!s)return;
+  if(!$('mkOwC').checked){mkMsg('スロット'+no+'を空にするには、「上書き・削除」にチェックを入れてください');return;}
+  mk.slots[mk.sel]=null;mkSave();mkShow();$('mkOwC').checked=false;mkDirty=false;buildTitle();mkMsg('スロット'+no+'を空にしました');
+};
+$('ovcopy').onclick=async()=>{const ok=await copyText($('ovcode').textContent);$('ovcopy').textContent=ok?'コピーしました':'長押しで選択してください';setTimeout(()=>{$('ovcopy').textContent='コピー';},2200);};
+const setPvPause=v=>{pvPaused=v;$('pvPause').textContent=v?'再開':'一時停止';};   // プレビューの一時停止/再開(障害物の動きを止める)
+const pvTarget=()=>new THREE.Vector3(...titleCam.target);
+const pvReset=()=>{const t=pvTarget(),o=new THREE.Vector3(...titleCam.pos).sub(t),d=o.length();pvYaw=Math.atan2(o.x,o.z);pvPitch=Math.asin(o.y/d);pvMax=Math.max(PV_ZOOM_MIN+1,d*PV_ZOOM_MAX_FACTOR);setSlider(pvToSlider(d));};   // 回転・ズームの初期値=タイトル画面のカメラの位置
+const setPreview=v=>{previewOn=v;document.body.classList.toggle('preview',v);setPvPause(false);if(v)pvReset();};   // プレビュー: タイトルのボタン・文字・赤い画面効果を消して背景の映像だけを見せる
+$('pv').onclick=()=>setPreview(true);
+$('pvBack').onclick=()=>setPreview(false);
+$('pvPause').onclick=()=>setPvPause(!pvPaused);
+$('pause').onclick=()=>setPause(!paused);
+$('back').onclick=toTitle;
+loadCourse(courseIdx);
+buildTitle();
+(function(){   // 「#c=合言葉」「?c=合言葉」つきのURL(QRコードや投稿のリンク)で開いたとき: 取り込み画面を出す
+  const code=(/^#c=([\w-]{1,200})$/.exec(location.hash)||[])[1]||new URLSearchParams(location.search).get('c');
+  if(!code||!/^[\w-]{1,200}$/.test(code))return;
+  try{history.replaceState(null,'',location.pathname);}catch(_){}
+  impOpen(code);
+})();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
